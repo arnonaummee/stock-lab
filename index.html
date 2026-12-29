@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17101f">
+<title>ห้องทดลองหุ้น</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17101f;--panel:#21152a;--line:#3d2c47;--ink:#f6eef5;--mut:#bba9c0;--acc:#ff9f2e;--s1:#338ced;--s2:#e76624;--s3:#00a888;--up:#5fd068;--dn:#ff8a90}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai","Leelawadee UI",system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1200px;margin:auto;padding-inline:max(16px,3vw)}
+header{padding-top:24px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+h1{font-size:32px;line-height:1.2;margin:0;font-weight:600}h2{font-size:24px;line-height:1.35;margin:0 0 4px;font-weight:600}h3{font-size:17px;margin:0 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}.m{color:var(--mut)}small,.s{font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:16px}
+nav div{max-width:1200px;margin:auto;padding-inline:max(8px,2.4vw);display:flex;overflow-x:auto}
+nav a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--acc)}
+section{padding-block:28px}section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}.gap{margin-top:36px}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+.figs{display:flex;flex-wrap:wrap;gap:14px 36px;margin:16px 0 20px}.figs b{display:block;font-size:28px;line-height:1.25;font-weight:600}.figs>div>span{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:#130c19;border:1px solid var(--line);border-radius:9px;height:44px;padding:0 12px;width:100%}
+.row label{width:150px}.row label.w{width:220px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 16px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#2a1500}button.t{border:0;padding:0 10px;color:var(--mut);font-weight:400}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mut);font-size:14px;text-align:right;white-space:nowrap}td{text-align:right;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th button{min-height:32px;padding:0;border:0;color:inherit;font-weight:500;font-size:14px}th button[aria-pressed=true]{color:var(--ink)}
+a.sym,button.sym{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.rk{display:grid;grid-template-columns:60px minmax(0,1fr) 54px;gap:0 10px;align-items:center;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.rk b{grid-row:span 2}.rk i{display:block;height:10px;border-radius:0 4px 4px 0;margin:2px 0}.rk span{font-size:14px;text-align:right;line-height:1.2}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut);margin-bottom:10px}.key i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.key i.b{height:10px}
+svg{display:block;width:100%;touch-action:pan-y}svg text{fill:var(--mut);font-size:13px;font-family:inherit}
+#tip{position:fixed;pointer-events:none;background:#0f0914;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:14px;z-index:20;line-height:1.5}#tip[hidden]{display:none}#tip i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
+ul.facts{list-style:none;margin:0;padding:0}ul.facts li{padding:9px 0;border-bottom:1px solid var(--line)}ul.facts b{display:block}
+.pos{height:6px;background:var(--line);border-radius:3px;width:70px;display:inline-block;position:relative;vertical-align:middle}.pos i{position:absolute;top:-3px;width:4px;height:12px;background:var(--ink);border-radius:2px}
+details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mut)}
+footer{padding-block:20px 48px;color:var(--mut);font-size:14px}#msg{min-height:1.6em}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:28px}.row label,.row label.w{width:calc(50% - 6px)}th,td{padding:8px 7px}table{font-size:14px}}
+.home{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}.col{display:grid;gap:16px}
+.big{display:block;font-size:40px;line-height:1.2;font-weight:600}.big small{font-size:17px;font-weight:400;opacity:.75}.hd{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}.hd h2{margin:0;font-size:20px}
+#hCard{background:var(--panel);border-radius:22px 22px 0 0;padding:20px 20px 40px}.hv>span{display:block}#hSvg{cursor:ew-resize;margin:12px 0}#hCard .seg+p{margin:10px 0 0}#hCard.fold .hx{display:none}
+#hFold{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;margin:-24px auto;position:relative;z-index:1;background:var(--ink);color:var(--bg);border:0}#hCard.fold+#hFold svg{transform:rotate(180deg)}
+#dca{background:var(--acc);color:#2a1500;border-radius:0 0 22px 22px;padding:40px 20px 20px;-webkit-mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000);mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000)}
+#dca button{border-color:#2a150066;color:inherit}#dca p{margin:0 0 14px}#dca :focus-visible{outline-color:#2a1500}
+.bar{height:22px;border-radius:11px;margin:10px 0 8px;overflow:hidden;background:repeating-linear-gradient(115deg,#2a150026 0 5px,#2a15000d 5px 10px)}.bar i{display:block;height:100%;border-radius:11px;background:#2a1500;transition:width .4s}.bar.d{background:repeating-linear-gradient(115deg,var(--line) 0 5px,#2d1f36 5px 10px);height:14px}.bar.d i{background:var(--acc)}
+#dList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#dList button{display:grid;padding:8px 12px;text-align:left;line-height:1.35}#dList span{font-size:14px;font-weight:400}#dList .ok{background:#2a1500;color:#ffd9a6}
+.gauge{position:relative;max-width:360px;margin:0 auto 12px}.gauge path{cursor:pointer;transition:stroke-width .2s,opacity .2s}.gauge div{position:absolute;inset:auto 0 0;text-align:center;pointer-events:none}.gauge b{display:block;font-size:25px;line-height:1.2}.gauge span{font-size:14px;color:var(--mut)}
+#gChips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#gChips button{border-radius:22px;padding:0 13px;font-size:14px}#gChips span{color:var(--mut);font-weight:400}#gChips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}#gChips [aria-pressed=true]{border-color:var(--ink)}
+#goals{list-style:none;margin:0;padding:0}#goals li{display:flex;gap:14px;align-items:center;padding:8px 0}#goals li svg{flex:none;width:60px}#goals li div{flex:1}#goals div span{display:block;font-size:14px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:9px;color:var(--ink);font-weight:600;text-decoration:none}button:active{transform:scale(.97)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(400px,calc(100vw - 32px));max-height:85vh;overflow:auto}dialog::backdrop{background:#0b060fcc}dialog form{display:grid;gap:12px}dialog p,dialog .row{margin:0}.pr{grid-template-columns:80px 1fr;align-items:center;margin-bottom:8px}.pr b{color:var(--ink);font-size:16px}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50%;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;z-index:30;width:max-content;max-width:calc(100vw - 32px)}#toast[hidden]{display:none}#toast button{color:inherit;border-color:#17101f55;flex:none}
+#asof a{color:inherit;display:inline-block;padding:8px 0}nav svg{display:none}
+@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){nav{position:fixed;inset:auto 0 0;border:0;border-top:1px solid var(--line);margin:0;padding-bottom:env(safe-area-inset-bottom);z-index:9}nav div{padding:0;overflow:visible}nav a{flex:1;padding:8px 0 6px;font-size:13px;line-height:1.3;text-align:center;border-bottom:0;border-top:3px solid transparent}nav a svg{display:block;width:22px;height:22px;margin:0 auto 2px}nav a u{display:none}nav a[href="#data"]{display:none}nav a[aria-current]{color:var(--acc)}footer{padding-bottom:110px}#toast{bottom:84px}section{padding-block:16px 24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>ห้องทดลองหุ้น</h1><div class="m s" id="asof"></div></header>
+<nav aria-label="เมนู"><div>
+<a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>ภาพรวม</a><a href="#port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9h9M12 3a9 9 0 1 0 9 9"/></svg>พอร์ต<u style="text-decoration:none">และ DCA</u></a><a href="#scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5"/></svg>สแกน<u style="text-decoration:none">หุ้น</u></a><a href="#stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/></svg><u style="text-decoration:none">ดู</u>รายตัว</a><a href="#test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 10h14l-5-10V3"/></svg>ทดสอบ<u style="text-decoration:none">กลยุทธ์</u></a><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 14h6"/></svg>วางแผน<u style="text-decoration:none">และจดไม้</u></a><a href="#data">ข้อมูลราคา</a>
+</div></nav>
+<main>
+<section id="v-home">
+  <div id="homeEmpty" class="panel" hidden><h2>เริ่มจากใส่หุ้นที่คุณถือ</h2><p class="m">ใส่จำนวนหุ้นเอง หรือเปิดไฟล์ที่บันทึกจากอีกเครื่อง</p><a class="btn" href="#port">ใส่พอร์ต</a></div>
+  <div id="homeBody" class="home">
+    <div class="stack">
+      <div id="hCard"><div class="hv"><span class="m s">มูลค่าพอร์ต</span><b class="big" id="hNum"></b><span class="s" id="hSub"></span></div>
+        <div class="hx"><svg id="hSvg" height="190" tabindex="0" role="slider" aria-label="ลากดูมูลค่าพอร์ตย้อนหลัง" aria-valuemin="0"></svg>
+        <div class="seg" id="hRange"></div><p class="m s">ลากบนกราฟเพื่อดูแต่ละวัน คิดจากจำนวนหุ้นที่ถือวันนี้ ไม่ใช่กำไรจริงของคุณ</p></div></div>
+      <button id="hFold"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="dca"><div class="hd"><h2 id="dTitle"></h2><button id="dEdit">แก้แผน</button></div><b class="big" id="dNum"></b><div class="bar"><i id="dBar"></i></div><p id="dMsg"></p><div id="dList"></div></div>
+      <details><summary id="bSum"></summary><div class="scroll"><table id="bT"></table></div></details>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="hd"><h2>เงินกระจายอย่างไร</h2><div class="seg" id="gMode"></div></div>
+        <div class="gauge"><svg id="gSvg" viewBox="0 0 300 150" role="img" aria-label="สัดส่วนพอร์ต ตัวเลขอยู่ในปุ่มด้านล่าง"></svg><div><b id="gNum"></b><span id="gLab"></span></div></div><div id="gChips"></div></div>
+      <div class="panel"><div class="hd"><h2>เป้าหมาย</h2><button id="gAdd">เพิ่มเป้า</button></div><ul id="goals"></ul></div>
+      <div class="panel"><div class="hd"><h2>งบเล่นสั้น</h2><a class="btn" href="#plan">วางแผนไม้</a></div><b class="big" id="sNum"></b><div class="bar d"><i id="sBar"></i></div><p class="m s" id="sMsg" style="margin:0"></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-port" hidden>
+  <h2 id="portTitle"></h2>
+  <div class="figs" id="portFigs"></div>
+  <div class="grid">
+    <div class="panel"><h3>เงินอยู่ที่ไหน ความเสี่ยงอยู่ที่ไหน</h3>
+      <div class="key"><span><i class="b" style="background:var(--s1)"></i>สัดส่วนเงิน</span><span><i class="b" style="background:var(--s2)"></i>สัดส่วนความผันผวน</span></div>
+      <div id="riskBars"></div><p class="m s">คำนวณจากราคารายวัน 1 ปีล่าสุด ถ้าแท่งส้มยาวกว่าแท่งฟ้า แปลว่าตัวนั้นทำให้พอร์ตแกว่งมากกว่าสัดส่วนเงินที่ใส่ไว้</p></div>
+    <div class="panel"><h3>แก้จำนวนหุ้นที่ถือ</h3><div id="hold"></div>
+      <div class="row" style="margin-top:12px"><label>เพิ่มหุ้น<select id="addSym"></select></label><button id="addBtn">เพิ่ม</button></div>
+      <h3>ย้ายพอร์ตไปอีกเครื่อง</h3><p class="m s">บันทึกเป็นไฟล์จากเครื่องหนึ่ง ส่งให้ตัวเอง แล้วเปิดในอีกเครื่อง ข้อมูลไม่ถูกส่งขึ้นเว็บ</p><div class="row" style="margin:0"><button id="pExp">บันทึกเป็นไฟล์</button><button id="pImp">เปิดจากไฟล์</button></div><p class="s" id="pMsg" role="status" style="margin:8px 0 0"></p></div>
+  </div>
+  <div class="gap" id="dcaBox"><h2>ถ้า DCA แบบนี้มาตลอด จะเป็นอย่างไร</h2>
+    <p class="m">ซื้อวันทำการแรกของทุกเดือนตามสัดส่วนพอร์ตปัจจุบัน ปันผลหักภาษี 15% แล้วซื้อคืน เทียบกับเอาเงินก้อนเดียวกันลง VOO ตัวเดียว</p>
+    <div class="row"><label>เงินต่อเดือน (บาท)<input id="dcaAmt" type="number" min="1" inputmode="decimal"></label><label>ย้อนหลัง<select id="dcaYr"><option value="1">1 ปี</option><option value="3">3 ปี</option><option value="5">5 ปี</option></select></label></div>
+    <div id="dcaFigs" class="figs"></div><div class="key" id="dcaKey"></div><svg id="dcaSvg" height="280" role="img" aria-label="กราฟมูลค่า DCA"></svg>
+    <p class="m s" id="dcaNote" style="margin-top:10px"></p></div>
+</section>
+
+<section id="v-scan" hidden>
+  <h2>ตอนนี้แต่ละตัวอยู่ในสภาพไหน</h2>
+  <p class="m">กดหัวตารางเพื่อเรียงลำดับ กดชื่อหุ้นเพื่อดูกราฟ ตารางนี้บอกสภาพราคา ไม่ใช่คำแนะนำให้ซื้อหรือขาย</p>
+  <div class="row"><div class="seg" id="scanF"></div></div>
+  <div class="scroll"><table id="scanT"></table></div>
+  <details><summary>คอลัมน์พวกนี้หมายถึงอะไร</summary><ul class="facts">
+    <li><b>เทรนด์</b>ขาขึ้น = ราคาเหนือเส้น 50 วัน และเส้น 50 วันอยู่เหนือเส้น 200 วัน ขาลงคือกลับกัน นอกนั้นคือก้ำกึ่ง</li>
+    <li><b>เทียบ VOO</b>ผลตอบแทน 3 เดือนลบด้วยของ VOO เป็นบวกแปลว่าแข็งกว่าตลาด</li>
+    <li><b>RSI</b>แรงซื้อขาย 14 วัน เกิน 70 คือขึ้นมาเร็ว ต่ำกว่า 30 คือลงมาเร็ว หุ้นเทรนด์แรงอยู่เกิน 70 ได้นาน</li>
+    <li><b>แกว่งต่อวัน</b>ค่า ATR 14 วัน เทียบกับราคา ใช้กะระยะจุดตัดขาดทุน</li>
+    <li><b>ช่วง 52 สัปดาห์</b>ซ้ายสุดคือจุดต่ำสุดของปี ขวาสุดคือจุดสูงสุด</li></ul></details>
+</section>
+
+<section id="v-stock" hidden>
+  <div class="row"><label class="w">เลือกหุ้น<select id="sSym"></select></label><div class="seg" id="sRange"></div></div>
+  <h2 id="sTitle"></h2><div class="figs" id="sFigs"></div>
+  <div class="grid"><div><div class="key" id="sKey"></div><svg id="sSvg" height="340" role="img" aria-label="กราฟราคา"></svg>
+    <h3 style="margin-top:18px">RSI 14 วัน</h3><svg id="sRsi" height="130" role="img" aria-label="กราฟ RSI"></svg></div>
+    <div class="panel"><h3>อ่านจากตัวเลข</h3><ul class="facts" id="sFacts"></ul>
+    <div class="row" style="margin:16px 0 0"><button class="p" id="toPlan">วางแผนไม้ตัวนี้</button><button id="toTest">ทดสอบกลยุทธ์</button></div></div></div>
+</section>
+
+<section id="v-test" hidden>
+  <h2 id="tTitle"></h2>
+  <p class="m">สัญญาณเกิดหลังตลาดปิด แล้วซื้อขายที่ราคาเปิดวันถัดไป คิดค่าธรรมเนียมทั้งสองขา ไม่รวมปันผลและภาษี</p>
+  <div class="row"><label>หุ้น<select id="tSym"></select></label><label>ช่วงเวลา<select id="tYr"><option value="1">1 ปี</option><option value="2">2 ปี</option><option value="3">3 ปี</option><option value="4">4 ปี</option></select></label><label>ตัดขาดทุน % (0 = ไม่ใช้)<input id="tStop" type="number" min="0" max="90" step="1" inputmode="decimal"></label><label>ค่าธรรมเนียมต่อขา %<input id="fee" type="number" min="0" max="5" step="0.01" inputmode="decimal"></label></div>
+  <div class="seg" id="tStrat"></div><p class="m" id="tRule" style="margin-top:10px"></p>
+  <div class="figs" id="tFigs"></div><div class="key" id="tKey"></div><svg id="tSvg" height="300" role="img" aria-label="กราฟเปรียบเทียบกลยุทธ์กับการถือ"></svg>
+  <details><summary id="tSum"></summary><div class="scroll"><table id="tTrades"></table></div></details>
+  <div class="gap"><h2 id="allTitle"></h2><p class="m">ผลตอบแทนของทุกหุ้นด้วยกติกาและช่วงเวลาเดียวกันด้านบน เครื่องหมาย ✓ คือชนะการซื้อแล้วถือ</p><div class="scroll"><table id="allT"></table></div>
+  <p class="m s" style="margin-top:12px">รายชื่อนี้เป็นหุ้นใหญ่ที่เรารู้แล้วว่ารอดและโตมาถึงวันนี้ ผลย้อนหลังจึงดูดีกว่าความจริง ทั้งฝั่งถือและฝั่งกลยุทธ์</p></div>
+</section>
+
+<section id="v-plan" hidden>
+  <h2>ไม้นี้เสียได้มากสุดเท่าไร</h2>
+  <p class="m">ตั้งงบที่ยอมเสียก่อน แล้วค่อยหาจำนวนที่ซื้อได้ ค่าที่เติมให้คือจุดตัดห่าง 2 เท่าของ ATR และเป้าห่าง 4 เท่า แก้ได้ทุกช่อง</p>
+  <div class="grid"><div class="panel"><div class="row">
+    <label>หุ้น<select id="pSym"></select></label><label>ราคาเข้า (USD)<input id="pEntry" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label>จุดตัดขาดทุน (USD)<input id="pStop" type="number" step="any" min="0" inputmode="decimal"></label><label>เป้าขาย (USD)<input id="pTarget" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label>เงินก้อนเล่นสั้น (บาท)<input id="pCash" type="number" step="any" min="0" inputmode="decimal"></label><label>ยอมเสียต่อไม้ (บาท)<input id="pRisk" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label>1 USD = บาท<input id="fx" type="number" step="any" min="0" inputmode="decimal"></label></div>
+    <button id="pReset">เติมค่าจาก ATR ใหม่</button></div>
+    <div class="panel"><div id="pOut"></div><button class="p" id="pSave">จดเป็นไม้จำลอง</button></div></div>
+  <div class="gap"><h2 id="jTitle"></h2><p class="m">จดไว้ก่อนโดยไม่ใช้เงินจริง ระบบจะตามราคาให้ และเทียบกับเอาเงินเท่ากันซื้อ VOO วันเดียวกัน</p>
+    <div class="figs" id="jFigs"></div><div class="scroll"><table id="jT"></table></div>
+    <div class="row" style="margin-top:14px"><button id="jExp">สำรองข้อมูลเป็นไฟล์</button><button id="jImp">นำไฟล์สำรองกลับมา</button><input type="file" id="jFile" accept=".json" hidden><button id="undo" hidden>เลิกทำการลบ</button></div></div>
+</section>
+
+<section id="v-data" hidden>
+  <h2>อัปเดตราคา</h2>
+  <div class="grid"><div class="panel" id="pcBox"><h3>บนคอมพิวเตอร์เครื่องนี้</h3><p>ดับเบิลคลิกไฟล์ <b>update.cmd</b> ในโฟลเดอร์เครื่องมือ รอจนขึ้นว่าเสร็จแล้ว แล้วรีเฟรชหน้านี้ ถ้าอยากเพิ่มหุ้น ให้พิมพ์ชื่อย่อลงในไฟล์ tickers.txt ก่อน</p></div>
+  <div class="panel"><h3>บนมือถือหรือบนเว็บ</h3><p>ใช้คีย์ฟรีของ <a href="https://twelvedata.com/" style="color:inherit" target="_blank" rel="noopener">Twelve Data</a> ที่คุณสมัครเอง คีย์เก็บในเบราว์เซอร์นี้และส่งไปที่ Twelve Data เท่านั้น</p>
+    <div class="row"><label class="w">API key<input id="apiKey" type="password" autocomplete="off"></label><label>ชื่อย่อหุ้น<input id="newSym" autocapitalize="characters" placeholder="เช่น DIS"></label></div>
+    <div class="row"><button class="p" id="getOne">เพิ่มหรืออัปเดตตัวนี้</button><button id="getAll">อัปเดตทุกตัว</button></div></div></div>
+  <p id="msg" role="status" class="gap"></p>
+</section>
+</main>
+<footer>ใช้เพื่อศึกษาและทดลอง ไม่ใช่คำแนะนำการลงทุน ผลในอดีตไม่ได้รับประกันอนาคต ราคาเป็นราคาปิดรายวัน ไม่ใช่เรียลไทม์</footer>
+<dialog id="buyDlg" aria-labelledby="bH"><form method="dialog" id="buyForm"><h2 id="bH">จดการซื้อ DCA</h2><label>หุ้น<select id="bSym"></select></label><label>จำนวนเงิน (บาท)<input id="bAmt" type="number" step="any" min="0" inputmode="decimal"></label><label>ราคาที่ซื้อได้ (USD)<input id="bPx" type="number" step="any" min="0" inputmode="decimal"></label><p id="bOut" role="status"></p><p class="m s">เป็นการจดเท่านั้น ไม่ได้ส่งคำสั่งซื้อ</p><div class="row"><button class="p" id="bSave">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
+<dialog id="planDlg" aria-labelledby="pH"><form method="dialog" id="planForm"><h2 id="pH">แผน DCA ต่อเดือน</h2><p class="m s">ใส่จำนวนบาทของแต่ละตัว เว้นว่างถ้าไม่ซื้อ</p><div id="planRows"></div><p id="planSum" role="status"></p><div class="row"><button class="p">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
+<dialog id="goalDlg" aria-labelledby="gH"><form method="dialog" id="goalForm"><h2 id="gH">เพิ่มเป้าหมาย</h2><label>ชื่อเป้า<input id="goName" maxlength="40" placeholder="เช่น เงินสำรองระยะยาว"></label><label>จำนวนเงิน (บาท)<input id="goAmt" type="number" step="any" min="1" required inputmode="decimal"></label><label>นับจาก<select id="goOf"></select></label><div class="row"><button class="p">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastB">เลิกทำ</button></div>
+<div id="tip" hidden></div>
+<script src="data.js"></script><script>window.WEB = true</script><script src="engine.js"></script><script src="app.js"></script>
+</body>
+</html>

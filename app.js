@@ -1,0 +1,289 @@
+{
+const $ = id => document.getElementById(id), esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const D = window.DATA || {};
+// ข้อมูลที่ดึงผ่านหน้าเว็บ ใช้แทนเมื่อใหม่กว่าใน data.js
+const extra = load('stocklab.extra', {});
+const merge = (s, x) => { const o = D[s]; if (!o || x.rows.at(-1)[0] > o.rows.at(-1)[0]) D[s] = { name: o?.name || x.name, etf: o?.etf ?? x.etf, rows: x.rows, div: o?.div || [] }; };
+for (const s in extra) merge(s, extra[s]);
+const S = Object.assign({ hold: window.PORTFOLIO || [], fx: 33.99, fee: 0.15, dcaAmt: 1000, dcaYr: 3, sym: 'NVDA', range: 252, strat: 'trend', yr: 3, stop: 0, cash: 5000, risk: 100, filter: 'all', sort: 'm3', dir: -1, journal: [], buys: [], plan: null, goals: [{ name: 'เป้าตัวอย่าง', amt: 50000, of: 'all' }], hr: 63, gauge: 'w', fold: false }, load('stocklab', {}));
+if (!D[S.sym]) S.sym = Object.keys(D)[0];
+const save = () => store('stocklab', S);
+const n = (x, d = 2) => x == null || !isFinite(x) ? '–' : x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pc = (x, d = 1) => x == null || !isFinite(x) ? '–' : (x > 0 ? '+' : '') + n(x * 100, d) + '%';
+const col = (x, d) => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'dn'}">${x >= 0 ? '▲' : '▼'} ${n(Math.abs(x) * 100, d ?? 1)}%</span>`;
+const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const dt = s => +s.slice(8) + ' ' + MON[+s.slice(5, 7) - 1] + ' ' + (+s.slice(0, 4) + 543) % 100;
+const fig = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+const px = s => D[s]?.rows.at(-1)[4];
+const TR = { up: 'ขาขึ้น', down: 'ขาลง', mix: 'ก้ำกึ่ง', na: 'ข้อมูลไม่พอ' };
+const cache = {}, st = s => cache[s] ??= E.stats(D, s);
+
+// ---------- กราฟเส้น ----------
+const charts = {};
+function chart(id, days, series, o = {}) { charts[id] = [days, series, o]; draw(id); }
+function draw(id) {
+  const c = charts[id], svg = $(id); if (!c || !svg.clientWidth) return;
+  const [days, series, o] = c, W = svg.clientWidth, H = +svg.getAttribute('height'), L = 8, R = 62, T = 10, B = 24, fmt = o.fmt || (x => n(x, 0));
+  const all = series.flatMap(s => s.v.filter(x => x != null)).concat(o.lines?.map(l => l.y) || []);
+  let lo = o.min ?? Math.min(...all), hi = o.max ?? Math.max(...all); if (hi === lo) hi = lo + 1;
+  if (o.min == null) { const p = (hi - lo) * .06; lo = lo < 0 ? lo - p : Math.max(0, lo - p); hi += p; }
+  const X = i => L + i / Math.max(1, days.length - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let h = '';
+  const ticks = o.ticks || (() => { const raw = (hi - lo) / 4, m = 10 ** Math.floor(Math.log10(raw)), k = [1, 2, 2.5, 5, 10].map(x => x * m).find(x => x >= raw), a = []; for (let v = Math.ceil(lo / k) * k; v <= hi; v += k) a.push(v); return a; })();
+  for (const v of ticks) h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W - R + 8}" y="${Y(v) + 4}">${fmt(v)}</text>`;
+  const k = Math.max(2, Math.floor(W / 150));
+  for (let j = 0; j < k; j++) { const i = Math.round(j * (days.length - 1) / (k - 1)); h += `<text x="${X(i)}" y="${H - 6}" text-anchor="${j ? j === k - 1 ? 'end' : 'middle' : 'start'}">${dt(days[i])}</text>`; }
+  for (const s of series) { let p = '', on = false; s.v.forEach((v, i) => { if (v == null) { on = false; return; } p += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); on = true; }); h += `<path d="${p}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`; }
+  svg.innerHTML = h + `<line class="x" y1="${T}" y2="${H - B}" stroke="var(--mut)" visibility="hidden"/>`;
+  const line = svg.querySelector('.x'), tip = $('tip');
+  svg.onpointermove = e => {
+    const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(days.length - 1, Math.round((e.clientX - b.left - L) / (W - L - R) * (days.length - 1))));
+    line.setAttribute('x1', X(i)); line.setAttribute('x2', X(i)); line.setAttribute('visibility', 'visible');
+    tip.innerHTML = dt(days[i]) + series.map(s => `<div><i style="background:${s.c}"></i><b>${s.v[i] == null ? '–' : (o.tip || fmt)(s.v[i])}</b> ${s.n}</div>`).join('');
+    tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.max(8, e.clientX + 16 + w > innerWidth ? e.clientX - w - 16 : e.clientX + 16) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px';
+  };
+  svg.onpointerleave = () => { tip.hidden = true; line.setAttribute('visibility', 'hidden'); };
+}
+const key = a => a.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('');
+const ro = new ResizeObserver(es => es.forEach(e => draw(e.target.id)));
+['dcaSvg', 'sSvg', 'sRsi', 'tSvg'].forEach(i => ro.observe($(i)));
+
+// ---------- แต่ละหน้า ----------
+const V = {
+  home() {
+    const H = S.hold.filter(([s, q]) => D[s] && q > 0), has = !!H.length;
+    $('homeEmpty').hidden = has; $('homeBody').hidden = !has; if (!has) return;
+    // มูลค่าพอร์ต: จำนวนหุ้นวันนี้ × ราคาในอดีต
+    const M = H.map(([s]) => new Map(D[s].rows.map(r => [r[0], r[4]]))), days = D[H[0][0]].rows.map(r => r[0]).filter(d => M.every(m => m.has(d))).slice(-S.hr - 1);
+    hc = { days, v: days.map(d => S.fx * H.reduce((a, [, q], i) => a + q * M[i].get(d), 0)), i: days.length - 1 };
+    $('hRange').innerHTML = [[21, '1 เดือน'], [63, '3 เดือน'], [252, '1 ปี']].map(([v, t]) => `<button data-hr="${v}" aria-pressed="${S.hr === v}">${t}</button>`).join('');
+    $('hCard').classList.toggle('fold', !!S.fold); $('hFold').setAttribute('aria-expanded', !S.fold); $('hFold').setAttribute('aria-label', S.fold ? 'เปิดกราฟ' : 'พับกราฟ');
+    drawHome();
+    // DCA เดือนนี้
+    const P = planOf(), tot = Object.values(P).reduce((a, b) => a + b, 0), mon = today().slice(0, 7), B = S.buys.filter(b => b.d.slice(0, 7) === mon), sum = B.reduce((a, b) => a + b.thb, 0);
+    $('dTitle').textContent = `DCA เดือน${MONF[+mon.slice(5) - 1]}`;
+    $('dNum').innerHTML = `${n(sum, 0)}<small> / ${n(tot, 0)} บาท</small>`;
+    $('dBar').style.width = (tot ? Math.min(1, sum / tot) * 100 : 0) + '%';
+    $('dMsg').textContent = !tot ? 'ยังไม่ได้ตั้งแผน กดแก้แผนเพื่อเริ่ม' : sum >= tot ? 'ครบตามแผนแล้ว' : `เหลืออีก ${n(tot - sum, 0)} บาท กดชื่อหุ้นเมื่อซื้อในแอปแล้ว`;
+    $('dList').innerHTML = Object.entries(P).map(([s, a]) => { const g = B.filter(b => b.s === s).reduce((x, b) => x + b.thb, 0), ok = g >= a; return `<button data-buy="${esc(s)}" class="${ok ? 'ok' : ''}"><b>${ok ? '✓ ' : ''}${esc(s)}</b><span>${g ? n(g, 0) + ' / ' : ''}${n(a, 0)} บาท</span></button>`; }).join('');
+    // เกจครึ่งวง
+    const r = E.risk(D, H), k = S.gauge === 'rc' ? 'rc' : 'w', top = [...r.items].sort((a, b) => b.w - a.w).slice(0, 7).map(i => i.s);
+    let it = r.items.filter(i => r.items.length <= 8 || top.includes(i.s)).map((i, j) => ({ ...i, c: HUE[j] }));
+    if (r.items.length > 8) { const o = r.items.filter(i => !top.includes(i.s)), z = f => o.reduce((a, i) => a + i[f], 0); it.push({ s: 'อื่นๆ', v: z('v'), w: z('w'), rc: z('rc'), c: HUE[7] }); }
+    const pos = it.map(i => Math.max(0, i[k])), T = pos.reduce((a, b) => a + b, 0), sel = it.find(i => i.s === gsel);
+    let at = 0; const pt = (a, R) => `${(150 - R * Math.cos(a)).toFixed(2)} ${(146 - R * Math.sin(a)).toFixed(2)}`;
+    $('gSvg').innerHTML = it.map((i, j) => { const a = at * Math.PI, b = (at += pos[j] / T) * Math.PI, g = Math.min(.012, (b - a) / 4); return `<path data-g="${esc(i.s)}" d="M${pt(a + g, 118)}A118 118 0 0 1 ${pt(b - g, 118)}" fill="none" stroke="${i.c}" stroke-width="${sel === i ? 42 : 32}" opacity="${sel && sel !== i ? .3 : 1}"/>`; }).join('');
+    $('gNum').textContent = sel ? n(sel[k] * 100, 1) + '%' : n(r.total * S.fx, 0) + ' บาท';
+    $('gLab').textContent = sel ? `${sel.s} · ${n(sel.v * S.fx, 0)} บาท` : k === 'rc' ? 'แบ่งตามความผันผวน' : 'แบ่งตามเงิน';
+    $('gMode').innerHTML = [['w', 'เงิน'], ['rc', 'ความผันผวน']].map(([v, t]) => `<button data-gm="${v}" aria-pressed="${k === v}">${t}</button>`).join('');
+    $('gChips').innerHTML = it.map(i => `<button data-g="${esc(i.s)}" aria-pressed="${sel === i}"><i style="background:${i.c}"></i>${esc(i.s)} <span>${n(i[k] * 100, 0)}%</span></button>`).join('');
+    // เป้าหมาย
+    $('goals').innerHTML = S.goals.map((g, j) => { const h = H.find(x => x[0] === g.of), cur = g.of === 'all' ? r.total * S.fx : h ? h[1] * px(h[0]) * S.fx : 0, f = Math.min(1, cur / g.amt), per = g.of === 'all' ? tot : P[g.of] || 0, m = Math.ceil((g.amt - cur) / per);
+      return `<li><svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="30" cy="30" r="25" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${f * 157.08} 158" transform="rotate(-90 30 30)"/><text x="30" y="35" text-anchor="middle" style="fill:var(--ink)">${Math.floor(f * 100)}%</text></svg><div><b>${esc(g.name)}</b><span>${n(cur, 0)} / ${n(g.amt, 0)} บาท</span><span>${cur >= g.amt ? 'ถึงเป้าแล้ว' : per > 0 ? `อีกราว ${m >= 24 ? n(m / 12, 1) + ' ปี' : m + ' เดือน'} ถ้าใส่เดือนละ ${n(per, 0)} บาท และราคาไม่ขยับ` : 'ยังไม่มีเงิน DCA ในแผนสำหรับเป้านี้'}</span></div><button class="t" data-gd="${j}" aria-label="ลบเป้า ${esc(g.name)}">ลบ</button></li>`; }).join('') || '<li class="m">ยังไม่มีเป้าหมาย</li>';
+    // งบเล่นสั้น นับจากไม้จำลองที่ยังเปิดอยู่
+    const O = S.journal.filter(t => t.exit == null), use = O.reduce((a, t) => a + t.q * t.entry, 0) * S.fx, rk = O.reduce((a, t) => a + t.q * Math.max(0, t.entry - t.stop), 0) * S.fx;
+    $('sNum').innerHTML = `${n(use, 0)}<small> / ${n(+S.cash || 0, 0)} บาท</small>`; $('sBar').style.width = (S.cash ? Math.min(1, use / S.cash) * 100 : 0) + '%';
+    $('sMsg').textContent = O.length ? `ไม้จำลองเปิดอยู่ ${O.length} ไม้ ถ้าโดนจุดตัดทั้งหมดจะเสียราว ${n(rk, 0)} บาท${use > S.cash ? ' ใช้เกินงบแล้ว' : ''}` : 'ยังไม่มีไม้จำลองที่เปิดอยู่';
+    // ประวัติซื้อ
+    $('bSum').textContent = S.buys.length ? `ประวัติการซื้อ ${S.buys.length} รายการ` : 'ยังไม่มีประวัติการซื้อ';
+    $('bT').innerHTML = S.buys.length ? '<tr><th>หุ้น</th><th>วันที่</th><th>บาท</th><th>ราคา</th><th></th></tr>' + S.buys.map((b, i) => `<tr><td><b>${esc(b.s)}</b></td><td>${dt(b.d)}</td><td>${n(b.thb, 0)}</td><td>${n(b.px)}</td><td><button class="t" data-bd="${i}">ลบ</button></td></tr>`).join('') : '';
+  },
+  port() {
+    const r = E.risk(D, S.hold), th = x => n(x * S.fx, 0) + ' บาท';
+    $('hold').innerHTML = S.hold.map(([s, q], i) => `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap;align-items:center"><b style="width:64px">${esc(s)}</b><input aria-label="จำนวนหุ้น ${esc(s)}" data-h="${i}" type="number" step="any" min="0" inputmode="decimal" value="${+q.toFixed(5)}"><button class="t" data-x="${i}" aria-label="ลบ ${esc(s)}">ลบ</button></div>`).join('') || '<p class="m">ยังไม่มีหุ้น เลือกด้านล่างเพื่อเพิ่ม</p>';
+    $('addSym').innerHTML = Object.keys(D).filter(s => !S.hold.some(h => h[0] === s)).map(s => `<option>${esc(s)}</option>`).join('');
+    $('dcaBox').hidden = !r;
+    if (!r) { $('portTitle').textContent = 'เริ่มจากใส่หุ้นที่คุณถือ'; ['portFigs', 'riskBars', 'dcaFigs', 'dcaKey', 'dcaNote', 'dcaSvg'].forEach(i => $(i).innerHTML = ''); delete charts.dcaSvg; return; }
+    const it = [...r.items].sort((a, b) => b.w - a.w), big = [...it].sort((a, b) => (b.rc - b.w) - (a.rc - a.w))[0];
+    $('portTitle').textContent = it.length > 1 ? `${big.s} ใช้เงิน ${n(big.w * 100, 0)}% ของพอร์ต แต่สร้างความผันผวน ${n(big.rc * 100, 0)}%` : `พอร์ตนี้มี ${big.s} ตัวเดียว`;
+    const d1 = it.reduce((a, i) => { const p = i.v / (1 + st(i.s).d1); return [a[0] + i.v, a[1] + p]; }, [0, 0]);
+    $('portFigs').innerHTML = fig('$' + n(r.total), 'มูลค่ารวม ≈ ' + th(r.total)) + fig(col(d1[0] / d1[1] - 1, 2), 'เปลี่ยนจากวันก่อน') + fig(n(r.vol * 100, 0) + '%', 'ความผันผวนต่อปี') + fig(pc(r.dd, 0), 'เคยลงลึกสุดใน 1 ปี');
+    const mx = Math.max(...it.map(i => Math.max(i.w, i.rc)));
+    $('riskBars').innerHTML = it.map(i => `<div class="rk"><b>${esc(i.s)}</b><i style="background:var(--s1);width:${i.w / mx * 100}%"></i><span>${n(i.w * 100, 1)}%</span><i style="background:var(--s2);width:${Math.max(0, i.rc) / mx * 100}%"></i><span>${n(i.rc * 100, 1)}%</span></div>`).join('');
+    const opt = { years: +S.dcaYr, amt: +S.dcaAmt || 1, fee: S.fee / 100 }, A = E.dca(D, it.map(i => [i.s, i.w]), opt);
+    if (!A) return;
+    const B = D.VOO && E.dca(D, [['VOO', 1]], { ...opt, start: A.val[0][0] });
+    const ser = [{ n: 'พอร์ตของคุณ', c: 'var(--s1)', v: A.val.map(v => v[1]) }]; if (B) { const m = new Map(B.val); ser.push({ n: 'VOO ตัวเดียว', c: 'var(--s2)', v: A.val.map(v => m.get(v[0]) ?? null) }); } ser.push({ n: 'เงินที่ใส่ไป', c: 'var(--mut)', v: A.put });
+    $('dcaFigs').innerHTML = fig(n(A.paid, 0), 'บาทที่ใส่ไป') + fig(n(A.end, 0), `บาท พอร์ตของคุณ (${pc(A.end / A.paid - 1)})`) + (B ? fig(n(B.end, 0), `บาท VOO ตัวเดียว (${pc(B.end / B.paid - 1)})`) : '') + fig(pc(A.worst, 0), 'ช่วงที่ขาดทุนจากเงินต้นมากสุด');
+    $('dcaKey').innerHTML = key(ser); chart('dcaSvg', A.val.map(v => v[0]), ser);
+    $('dcaNote').textContent = `เริ่ม ${dt(A.val[0][0])} ไม่รวมกำไรขาดทุนจากค่าเงิน สัดส่วนพอร์ตเลือกจากวันนี้ จึงมีผลดีกว่าความจริงได้ถ้าคุณเพิ่งซื้อตัวที่ขึ้นมาแล้ว` + (A.put.at(-1) / opt.amt < opt.years * 12 - 1 ? ' บางตัวเพิ่งเข้าตลาด ช่วงที่คำนวณจึงสั้นกว่าที่เลือก' : '');
+  },
+  scan() {
+    const own = new Set(S.hold.map(h => h[0])), F = { all: 'ทั้งหมด', own: 'ที่ถืออยู่', new: 'ยังไม่ได้ถือ', up: 'ขาขึ้น', strong: 'แข็งกว่า VOO', low: 'RSI ต่ำกว่า 40' };
+    $('scanF').innerHTML = Object.entries(F).map(([k, t]) => `<button data-f="${k}" aria-pressed="${S.filter === k}">${t}</button>`).join('');
+    const ok = { all: () => 1, own: s => own.has(s), new: s => !own.has(s), up: (s, o) => o.trend === 'up', strong: (s, o) => o.rs > 0, low: (s, o) => o.rsi < 40 }[S.filter];
+    const C = [['s', 'หุ้น'], ['p', 'ราคา'], ['d1', '1 วัน'], ['m1', '1 เดือน'], ['m3', '3 เดือน'], ['rs', 'เทียบ VOO'], ['trend', 'เทรนด์'], ['rsi', 'RSI'], ['atrp', 'แกว่งต่อวัน'], ['pos', 'ช่วง 52 สัปดาห์']], ord = { up: 3, mix: 2, down: 1, na: 0 };
+    const val = (r, k) => k === 's' ? r.s : k === 'trend' ? ord[r.o.trend] : r.o[k] ?? -1e9;
+    const rows = Object.keys(D).map(s => ({ s, o: st(s) })).filter(r => ok(r.s, r.o)).sort((a, b) => { const x = val(a, S.sort), y = val(b, S.sort); return (x < y ? -1 : x > y ? 1 : 0) * S.dir; });
+    $('scanT').innerHTML = `<thead><tr>${C.map(([k, t]) => `<th aria-sort="${S.sort === k ? S.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button data-s="${k}" aria-pressed="${S.sort === k}">${t}${S.sort === k ? S.dir > 0 ? ' ↑' : ' ↓' : ''}</button></th>`).join('')}</tr></thead><tbody>` + (rows.map(({ s, o }) => `<tr><td><button class="t sym" data-go="${esc(s)}">${esc(s)}</button>${own.has(s) ? '<small class="m"> ถืออยู่</small>' : ''}</td><td>${n(o.p)}</td><td>${col(o.d1)}</td><td>${col(o.m1)}</td><td>${col(o.m3)}</td><td>${col(o.rs)}</td><td>${TR[o.trend]}</td><td>${n(o.rsi, 0)}</td><td>${n(o.atrp * 100, 1)}%</td><td><span class="pos" role="img" aria-label="${n(o.pos * 100, 0)}%"><i style="left:${Math.min(1, Math.max(0, o.pos)) * 66}px"></i></span></td></tr>`).join('') || '<tr><td colspan="10">ไม่มีตัวที่ตรงเงื่อนไขตอนนี้</td></tr>') + '</tbody>';
+  },
+  stock() {
+    const s = S.sym, o = st(s), R = D[s].rows, c = R.map(r => r[4]), k = -Math.min(+S.range, R.length), cut = a => a.slice(k);
+    pick('sSym', s);
+    $('sRange').innerHTML = [[63, '3 เดือน'], [126, '6 เดือน'], [252, '1 ปี'], [756, '3 ปี']].map(([v, t]) => `<button data-r="${v}" aria-pressed="${+S.range === v}">${t}</button>`).join('');
+    $('sTitle').textContent = `${s} · ${D[s].name}`;
+    $('sFigs').innerHTML = fig('$' + n(o.p), 'ราคาปิด ' + dt(o.date)) + fig(col(o.d1, 2), '1 วัน') + fig(col(o.m3), '3 เดือน') + fig(col(o.y1), '1 ปี');
+    const ser = [{ n: 'ราคาปิด', c: 'var(--ink)', v: cut(c) }, { n: 'เฉลี่ย 20 วัน', c: 'var(--s1)', v: cut(E.sma(c, 20)) }, { n: 'เฉลี่ย 50 วัน', c: 'var(--s2)', v: cut(E.sma(c, 50)) }, { n: 'เฉลี่ย 200 วัน', c: 'var(--s3)', v: cut(E.sma(c, 200)) }], days = cut(R).map(r => r[0]);
+    $('sKey').innerHTML = key(ser); chart('sSvg', days, ser, { tip: x => n(x) });
+    chart('sRsi', days, [{ n: 'RSI', c: 'var(--s1)', v: cut(E.rsi(c)) }], { min: 0, max: 100, ticks: [30, 50, 70] });
+    const f = (b, t) => `<li><b>${b}</b><span class="m">${t}</span></li>`;
+    $('sFacts').innerHTML = f('เทรนด์: ' + TR[o.trend], o.s200 == null ? 'ข้อมูลยังไม่ครบ 200 วัน' : `ห่างเส้น 50 วัน ${pc(o.p / o.s50 - 1)} และเส้น 200 วัน ${pc(o.p / o.s200 - 1)}`)
+      + f(`RSI ${n(o.rsi, 0)}`, o.rsi > 70 ? 'ขึ้นมาเร็ว ไล่ซื้อตรงนี้จุดตัดมักอยู่ไกล' : o.rsi < 30 ? 'ลงมาเร็ว แต่ยังลงต่อได้' : 'อยู่ในช่วงปกติ')
+      + f(`กรอบ 20 วัน ${n(o.lo20)} – ${n(o.hi20)}`, `ถึงขอบบน ${pc(o.hi20 / o.p - 1)} ถึงขอบล่าง ${pc(o.lo20 / o.p - 1)}`)
+      + f(`แกว่งวันละราว $${n(o.atr)} (${n(o.atrp * 100, 1)}%)`, 'จุดตัดที่ใกล้กว่านี้ มีโอกาสโดนจากการแกว่งปกติ')
+      + f(`ขยับ ${n(o.beta, 1)} เท่าของ VOO`, `ค่าเบต้า 1 ปี และเคยลงลึกสุด ${pc(o.dd, 0)} ใน 1 ปี`)
+      + (D[s].etf ? '' : f('ยังไม่เห็นข่าวและงบ', 'เครื่องมือนี้ดูแค่ราคา ก่อนเล่นสั้นควรเช็กวันประกาศงบเอง เพราะราคาอาจกระโดดข้ามจุดตัด'));
+  },
+  test() {
+    const s = S.sym, opt = { years: +S.yr, fee: S.fee / 100, stop: S.stop / 100 }, b = E.backtest(D[s].rows, S.strat, opt), K = Object.keys(E.STRATS);
+    pick('tSym', s); $('tStrat').innerHTML = K.map(k => `<button data-k="${k}" aria-pressed="${S.strat === k}">${E.STRATS[k].name}</button>`).join(''); $('tRule').textContent = E.STRATS[S.strat].rule;
+    if (!b) { $('tTitle').textContent = `${s} มีข้อมูลไม่พอทดสอบ`; ['tFigs', 'tKey', 'tSvg', 'tTrades'].forEach(i => $(i).innerHTML = ''); $('tSum').textContent = ''; delete charts.tSvg; }
+    else {
+      const m = b.trades.length;
+      $('tTitle').textContent = `${s}: ${E.STRATS[S.strat].name}ได้ ${pc(b.ret, 0)} ซื้อแล้วถือได้ ${pc(b.hret, 0)}`;
+      $('tFigs').innerHTML = fig(m, 'ไม้ที่ปิดแล้ว' + (m < 20 ? ' น้อยเกินจะสรุป' : '')) + fig(b.win == null ? '–' : n(b.win * 100, 0) + '%', 'ไม้ที่กำไร') + fig(pc(b.aw) + ' / ' + pc(b.al), 'กำไรเฉลี่ย / ขาดทุนเฉลี่ย') + fig(pc(b.dd, 0), `ลงลึกสุด (ถือ: ${pc(b.hdd, 0)})`) + fig(n(b.inPct * 100, 0) + '%', 'เวลาที่ถือหุ้นอยู่');
+      const ser = [{ n: E.STRATS[S.strat].name, c: 'var(--s1)', v: b.eq.map(x => x * 100) }, { n: 'ซื้อแล้วถือ', c: 'var(--s2)', v: b.hold.map(x => x * 100) }];
+      $('tKey').innerHTML = key(ser) + '<span>เริ่มที่ 100</span>'; chart('tSvg', b.days, ser, { tip: x => n(x, 1) });
+      $('tSum').textContent = `ดูรายการซื้อขาย ${m} ไม้` + (b.open ? ' และที่ยังถืออยู่ 1 ไม้' : '');
+      $('tTrades').innerHTML = '<tr><th>ซื้อ</th><th>ราคา</th><th>ขาย</th><th>ราคา</th><th>ผล</th><th>เหตุผล</th></tr>' + (b.open ? `<tr><td>${dt(b.open.d)}</td><td>${n(b.open.px)}</td><td>ยังถือ</td><td>${n(px(s))}</td><td>${col(b.open.r)}</td><td>–</td></tr>` : '') + [...b.trades].reverse().map(t => `<tr><td>${dt(t.in)}</td><td>${n(t.a)}</td><td>${dt(t.out)}</td><td>${n(t.b)}</td><td>${col(t.r)}</td><td>${t.why}</td></tr>`).join('');
+    }
+    let win = 0, tot = 0;
+    const body = Object.keys(D).map(q => { const B = K.map(k => E.backtest(D[q].rows, k, opt)); if (!B[0]) return `<tr><td>${esc(q)}</td><td colspan="4">ข้อมูลไม่พอ</td></tr>`;
+      return `<tr><td><button class="t sym" data-t="${esc(q)}">${esc(q)}</button></td><td>${pc(B[0].hret, 0)}</td>${B.map(x => { const w = x.ret > x.hret; tot++; win += w; return `<td>${w ? '<b class="up">✓ ' + pc(x.ret, 0) + '</b>' : pc(x.ret, 0)}</td>`; }).join('')}</tr>`; }).join('');
+    $('allT').innerHTML = `<tr><th>หุ้น</th><th>ซื้อแล้วถือ</th>${K.map(k => `<th>${E.STRATS[k].name}</th>`).join('')}</tr>` + body;
+    $('allTitle').textContent = `ลองทั้งหมด ${tot} แบบ ชนะการซื้อแล้วถือ ${win} แบบ`;
+  },
+  plan() {
+    pick('pSym', S.sym); if (S.planFor !== S.sym || !S.entry) fill();
+    ['Entry', 'Stop', 'Target'].forEach(k => put('p' + k, S[k.toLowerCase() === 'stop' ? 'pstop' : k.toLowerCase()]));
+    const z = plan();
+    $('pSave').disabled = !z;
+    if (!z) $('pOut').innerHTML = '<p>กรอกให้ครบ โดยจุดตัดขาดทุนต้องต่ำกว่าราคาเข้า</p>';
+    else { const b = x => n(x * S.fx, 0);
+      $('pOut').innerHTML = `<h3>ซื้อได้ ${n(z.q, 4)} หุ้น ใช้เงิน ${b(z.cost)} บาท</h3><div class="figs">${fig('<span class="dn">−' + b(z.loss) + '</span>', 'บาท ถ้าโดนจุดตัด')}${z.gain > 0 ? fig('<span class="up">+' + b(z.gain) + '</span>', 'บาท ถ้าถึงเป้า') : ''}</div>`
+        + (z.gain > 0 ? `<p>ต้องชนะอย่างน้อย ${n(z.need * 100, 0)}% ของไม้แบบนี้จึงจะเท่าทุน ได้เสียอยู่ที่ ${n(z.rr, 1)} ต่อ 1</p>` : '<p>เป้าขายต้องสูงกว่าราคาเข้ามากพอจะคุ้มค่าธรรมเนียม</p>')
+        + (z.capped ? '<p class="m">เงินก้อนเล่นสั้นเป็นตัวจำกัดขนาดไม้ จึงเสียน้อยกว่างบที่ตั้งไว้</p>' : '') + `<p class="m s">ต้องขึ้นถึง $${n(z.even)} ก่อนจึงคุ้มค่าธรรมเนียม ${S.fee}% ต่อขา ถ้าราคากระโดดข้ามจุดตัดจะเสียมากกว่านี้ และยังไม่รวมส่วนต่างค่าเงิน</p>`; }
+    const J = S.journal.map((t, i) => { const p = t.exit ?? px(t.s), f = S.fee / 100, r = p == null ? null : p * (1 - f) / (t.entry * (1 + f)) - 1; let v = null;
+      if (D.VOO && t.voo) { const e = t.exit != null ? t.vooExit : px('VOO'); v = e / t.voo * (1 - f) / (1 + f) - 1; } return { t, i, p, r, v, cost: t.q * t.entry * (1 + f) }; });
+    const ok = J.filter(j => j.r != null && j.v != null), c = ok.reduce((a, j) => a + j.cost, 0), w = k => ok.reduce((a, j) => a + j.cost * j[k], 0) / c;
+    $('jTitle').textContent = J.length ? `สมุดไม้จำลอง ${J.length} ไม้` : 'ยังไม่มีไม้จำลอง';
+    $('jFigs').innerHTML = c ? fig(col(w('r'), 2), 'ไม้จำลองทั้งหมด') + fig(col(w('v'), 2), 'ถ้าเอาเงินเท่ากันซื้อ VOO') : '';
+    $('jT').innerHTML = J.length ? '<tr><th>หุ้น</th><th>วันที่จด</th><th>เข้า</th><th>ตัด / เป้า</th><th>ล่าสุด</th><th>ผล</th><th>VOO</th><th></th></tr>' + J.map(j => `<tr><td><b>${esc(j.t.s)}</b></td><td>${dt(j.t.d)}</td><td>${n(j.t.entry)}</td><td>${n(j.t.stop)} / ${n(j.t.target)}</td><td>${n(j.p)}${j.t.exit != null ? ' ปิดแล้ว' : j.p <= j.t.stop ? ' <span class="dn">ถึงจุดตัด</span>' : j.t.target > j.t.entry && j.p >= j.t.target ? ' <span class="up">ถึงเป้า</span>' : ''}</td><td>${col(j.r)}</td><td>${col(j.v)}</td><td>${j.t.exit == null && j.p != null ? `<button data-c="${j.i}">ปิดไม้</button> ` : ''}<button class="t" data-d="${j.i}">ลบ</button></td></tr>`).join('') : '';
+  },
+  data() {}
+};
+const put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v ?? ''; };
+const pick = (id, s) => { const e = $(id); if (e.options.length !== Object.keys(D).length) e.innerHTML = Object.keys(D).map(x => `<option>${esc(x)}</option>`).join(''); e.value = s; };
+const fill = () => { const o = st(S.sym), r = x => +x.toFixed(2); S.planFor = S.sym; S.entry = r(o.p); S.pstop = r(Math.max(.01, o.p - 2 * o.atr)); S.target = r(o.p + 4 * o.atr); };
+const plan = () => E.size({ entry: +S.entry, stop: +S.pstop, target: +S.target, cash: S.cash / S.fx, risk: S.risk / S.fx, fee: S.fee / 100 });
+let undone = null;
+const cur = () => { const h = location.hash.slice(1); return V[h] ? h : 'home'; };
+function show() { const v = cur(); for (const k in V) $('v-' + k).hidden = k !== v; document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); V[v](); }
+const go = h => { save(); if (location.hash === '#' + h) show(); else location.hash = h; scrollTo(0, 0); };
+const upd = () => { save(); V[cur()](); };
+const asof = () => { const d = Object.values(D).map(x => x.rows.at(-1)[0]).sort(), a = d[0], b = d.at(-1); $('asof').innerHTML = !b ? '' : `<a href="#data">${a === b ? `ราคาปิดตลาดสหรัฐ ${dt(b)}` : `ราคาปิดระหว่าง ${dt(a)} ถึง ${dt(b)} อัปเดตไม่พร้อมกัน`}</a>`; };
+
+// ---------- หน้าภาพรวม ----------
+const MONF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const HUE = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+let hc = null, gsel = null, buyQ = null;
+const today = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+// ยังไม่ตั้งแผน: แบ่งเงินต่อเดือนเท่ากันให้ 5 ตัวที่ถือมากสุด
+const planOf = () => { if (S.plan) return S.plan; const t = S.hold.filter(h => D[h[0]] && h[1] > 0).sort((a, b) => b[1] * px(b[0]) - a[1] * px(a[0])).slice(0, 5); return Object.fromEntries(t.map(h => [h[0], Math.round(S.dcaAmt / t.length)])); };
+function drawHome() {
+  const g = $('hSvg'), W = g.clientWidth; if (!hc || !W) return;
+  const { days, v } = hc, H = 190, lo = Math.min(...v), hi = Math.max(...v), X = i => 8 + i / Math.max(1, v.length - 1) * (W - 16), Y = x => 44 + (hi - x) / (hi - lo || 1) * (H - 80);
+  const bars = Math.min(v.length, Math.floor(W / 7)); let b = '';
+  for (let j = 0; j < bars; j++) { const i = Math.round(j * (v.length - 1) / Math.max(1, bars - 1)); b += `M${X(i).toFixed(1)} ${H}V${Y(v[i]).toFixed(1)}`; }
+  g.innerHTML = `<path d="${b}" stroke="var(--line)" stroke-width="2"/><path d="${v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/><line id="hLine" y2="${H}" stroke="var(--ink)" stroke-width="1.5"/><circle id="hDot" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/><g id="hBub"><rect y="2" width="118" height="28" rx="14" fill="var(--ink)"/><text x="59" y="21" text-anchor="middle" style="fill:var(--bg);font-weight:600"></text></g>`;
+  hc.X = X; hc.Y = Y; hc.W = W; moveHome(hc.i);
+}
+function moveHome(i) {
+  i = Math.max(0, Math.min(hc.v.length - 1, i)); hc.i = i; const x = hc.X(i), y = hc.Y(hc.v[i]), last = i === hc.v.length - 1;
+  $('hLine').setAttribute('x1', x); $('hLine').setAttribute('x2', x); $('hLine').setAttribute('y1', y); $('hDot').setAttribute('cx', x); $('hDot').setAttribute('cy', y);
+  $('hBub').setAttribute('transform', `translate(${Math.max(0, Math.min(hc.W - 118, x - 59))} 0)`); $('hBub').querySelector('text').textContent = n(hc.v[i], 0) + ' บาท';
+  $('hNum').innerHTML = n(hc.v[i], 0) + '<small> บาท</small>';
+  $('hSub').innerHTML = `${last ? 'ล่าสุด' : 'วันที่'} ${dt(hc.days[i])} · ${col(hc.v[i] / hc.v[0] - 1)} จากต้นช่วง`;
+  const g = $('hSvg'); g.setAttribute('aria-valuemax', hc.v.length - 1); g.setAttribute('aria-valuenow', i); g.setAttribute('aria-valuetext', `${dt(hc.days[i])} ${n(hc.v[i], 0)} บาท`);
+}
+{ const g = $('hSvg'), mv = e => { if (!hc) return; const b = g.getBoundingClientRect(); moveHome(Math.round((e.clientX - b.left - 8) / (b.width - 16) * (hc.v.length - 1))); };
+  g.onpointerdown = e => { try { g.setPointerCapture(e.pointerId); } catch {} mv(e); }; g.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) mv(e); };
+  g.onpointerleave = e => { if (hc && e.pointerType === 'mouse') moveHome(hc.v.length - 1); };
+  g.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && hc) { e.preventDefault(); moveHome(hc.i + d); } };
+  const hro = new ResizeObserver(() => drawHome()); hro.observe(g); }
+const calcBuy = () => { const s = $('bSym').value, a = parseFloat($('bAmt').value), p = parseFloat($('bPx').value); buyQ = a > 0 && p > 0 ? a / S.fx / (1 + S.fee / 100) / p : null; $('bOut').textContent = buyQ ? `ได้ราว ${n(buyQ, 5)} หุ้น จะบวกเข้าพอร์ตให้` : 'ใส่จำนวนเงินและราคา'; $('bSave').disabled = !buyQ; return { s, a, p }; };
+const openBuy = s => { pick('bSym', s); const got = S.buys.filter(b => b.s === s && b.d.slice(0, 7) === today().slice(0, 7)).reduce((a, b) => a + b.thb, 0), w = planOf()[s] || 100; $('bAmt').value = w > got ? w - got : w; $('bPx').value = px(s); calcBuy(); $('buyDlg').showModal(); };
+$('bSym').onchange = () => { $('bPx').value = px($('bSym').value); calcBuy(); }; $('bAmt').oninput = $('bPx').oninput = calcBuy;
+$('buyForm').onsubmit = () => { const { s, a, p } = calcBuy(); if (!buyQ) return; S.buys = [{ s, d: today(), thb: a, px: p, q: buyQ }, ...S.buys]; const h = S.hold.find(x => x[0] === s);
+  S.hold = h ? S.hold.map(x => x === h ? [s, x[1] + buyQ] : x) : [...S.hold, [s, buyQ]]; upd(); };
+$('dEdit').onclick = () => { const P = planOf(); $('planRows').innerHTML = [...new Set([...S.hold.map(h => h[0]), ...Object.keys(P)])].filter(s => D[s]).map(s => `<label class="pr"><b>${esc(s)}</b><input type="number" min="0" step="any" inputmode="decimal" data-p="${esc(s)}" value="${P[s] || ''}" placeholder="0"></label>`).join(''); sumPlan(); $('planDlg').showModal(); };
+const readPlan = () => Object.fromEntries([...document.querySelectorAll('[data-p]')].map(e => [e.dataset.p, parseFloat(e.value)]).filter(x => x[1] > 0));
+const sumPlan = () => $('planSum').textContent = `รวมเดือนละ ${n(Object.values(readPlan()).reduce((a, b) => a + b, 0), 0)} บาท`;
+$('planRows').oninput = sumPlan; $('planForm').onsubmit = () => { S.plan = readPlan(); upd(); };
+$('gAdd').onclick = () => { $('goOf').innerHTML = '<option value="all">ทั้งพอร์ต</option>' + S.hold.filter(h => D[h[0]]).map(h => `<option>${esc(h[0])}</option>`).join(''); $('goName').value = ''; $('goAmt').value = ''; $('goalDlg').showModal(); };
+$('goalForm').onsubmit = e => { const a = parseFloat($('goAmt').value); if (!(a > 0)) { e.preventDefault(); return; } const of = $('goOf').value; S.goals = [...S.goals, { name: $('goName').value.trim() || (of === 'all' ? 'พอร์ต' : of), amt: a, of }]; upd(); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('hFold').onclick = () => { S.fold = !S.fold; upd(); };
+$('v-home').addEventListener('click', e => { const b = e.target.closest('[data-buy],[data-g],[data-gm],[data-hr],[data-gd],[data-bd]'); if (!b) return; const d = b.dataset;
+  if (d.buy) openBuy(d.buy); else if (d.g) { gsel = gsel === d.g ? null : d.g; V.home(); } else if (d.gm) { S.gauge = d.gm; upd(); } else if (d.hr) { S.hr = +d.hr; upd(); }
+  else if (d.gd) { const o = S.goals; S.goals = o.filter((_, i) => i !== +d.gd); toast('ลบเป้าแล้ว', () => { S.goals = o; }); upd(); }
+  else if (d.bd) { const o = S.buys, h = S.hold, x = o[+d.bd]; S.buys = o.filter((_, i) => i !== +d.bd); S.hold = h.map(y => y[0] === x.s ? [y[0], Math.max(0, y[1] - x.q)] : y); toast('ลบรายการซื้อและหักหุ้นออกแล้ว', () => { S.buys = o; S.hold = h; }); upd(); } });
+let tt; const toast = (t, back) => { $('toastT').textContent = t; $('toast').hidden = false; $('toastB').onclick = () => { back(); $('toast').hidden = true; upd(); }; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000); };
+
+// ---------- ช่องกรอก ----------
+const bind = { dcaAmt: 'dcaAmt', dcaYr: 'dcaYr', tYr: 'yr', tStop: 'stop', fee: 'fee', fx: 'fx', pCash: 'cash', pRisk: 'risk', pEntry: 'entry', pStop: 'pstop', pTarget: 'target' };
+for (const id in bind) { $(id).value = S[bind[id]] ?? ''; $(id).addEventListener('input', e => { const v = parseFloat(e.target.value); if (!(v >= 0)) { if (/^p/.test(id)) { S[bind[id]] = null; V.plan(); } return; } if (id === 'fx' && !v) return; S[bind[id]] = v; upd(); }); }
+['sSym', 'tSym', 'pSym'].forEach(i => $(i).addEventListener('change', e => { S.sym = e.target.value; upd(); }));
+$('hold').addEventListener('change', e => { const i = e.target.dataset.h, v = parseFloat(e.target.value); if (i != null && v >= 0) { S.hold = S.hold.map((h, j) => j === +i ? [h[0], v] : h); upd(); } });
+$('addBtn').onclick = () => { const s = $('addSym').value; if (s) { S.hold = [...S.hold, [s, 1]]; upd(); } };
+$('pReset').onclick = () => { fill(); upd(); };
+$('toPlan').onclick = () => go('plan'); $('toTest').onclick = () => go('test');
+$('pSave').onclick = () => { const z = plan(); if (!z) return; S.journal = [{ s: S.sym, d: D[S.sym].rows.at(-1)[0], q: z.q, entry: +S.entry, stop: +S.pstop, target: +S.target, voo: px('VOO') }, ...S.journal]; upd(); };
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.x) { S.hold = S.hold.filter((_, i) => i !== +d.x); upd(); }
+  else if (d.f) { S.filter = d.f; upd(); }
+  else if (d.s) { S.dir = S.sort === d.s ? -S.dir : d.s === 's' ? 1 : -1; S.sort = d.s; upd(); }
+  else if (d.go) { S.sym = d.go; go('stock'); }
+  else if (d.r) { S.range = +d.r; upd(); }
+  else if (d.k) { S.strat = d.k; upd(); }
+  else if (d.t) { S.sym = d.t; go('test'); }
+  else if (d.c) { const t = S.journal[+d.c]; t.exit = px(t.s); t.vooExit = px('VOO'); upd(); }
+  else if (d.d) { undone = [+d.d, S.journal[+d.d]]; S.journal = S.journal.filter((_, i) => i !== +d.d); $('undo').hidden = false; upd(); } });
+$('undo').onclick = () => { if (undone) { S.journal.splice(undone[0], 0, undone[1]); undone = null; $('undo').hidden = true; upd(); } };
+$('jExp').onclick = $('pExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ hold: S.hold, journal: S.journal, buys: S.buys, plan: S.plan, goals: S.goals }, null, 1)], { type: 'application/json' })); a.download = 'stock-lab-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); };
+$('jImp').onclick = $('pImp').onclick = () => $('jFile').click();
+$('jFile').onchange = async e => { try { const x = JSON.parse(await e.target.files[0].text()), num = v => typeof v === 'number' && isFinite(v);
+  if (!Array.isArray(x.hold) || !Array.isArray(x.journal) || !x.hold.every(h => typeof h[0] === 'string' && num(h[1])) || !x.journal.every(t => typeof t.s === 'string' && /^\d{4}-\d\d-\d\d$/.test(t.d) && num(t.q) && num(t.entry) && num(t.stop))) throw 0;
+  // ไฟล์รุ่นเก่าไม่มีสามส่วนนี้ ให้คงค่าเดิมไว้
+  const okB = x.buys?.every?.(b => typeof b.s === 'string' && /^\d{4}-\d\d-\d\d$/.test(b.d) && num(b.thb) && num(b.px) && num(b.q)), okG = x.goals?.every?.(g => typeof g.name === 'string' && typeof g.of === 'string' && num(g.amt) && g.amt > 0), okP = x.plan && typeof x.plan === 'object' && Object.values(x.plan).every(v => num(v) && v > 0);
+  if (x.buys && !okB || x.goals && !okG || x.plan && !okP) throw 0;
+  if (x.buys) S.buys = x.buys; if (x.goals) S.goals = x.goals; if ('plan' in x) S.plan = x.plan;
+  S.hold = x.hold; S.journal = x.journal; upd(); $('pMsg').textContent = `เปิดไฟล์แล้ว มีหุ้น ${S.hold.length} ตัว`; } catch { $('pMsg').textContent = $('jTitle').textContent = 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของเครื่องมือนี้'; } e.target.value = ''; };
+
+// ---------- Twelve Data ----------
+const say = t => $('msg').textContent = t;
+$('apiKey').value = load('stocklab.key', '');
+$('apiKey').onchange = e => store('stocklab.key', e.target.value.trim());
+async function fetchSym(s) {
+  const k = $('apiKey').value.trim(); if (!k) throw Error('ใส่ API key ก่อน');
+  const r = await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(s)}&interval=1day&outputsize=1260&order=ASC&apikey=${encodeURIComponent(k)}`), j = await r.json();
+  if (j.status !== 'ok') throw Error(j.code === 401 ? 'API key ไม่ถูกต้อง' : j.code === 429 ? 'เกินโควตา รอ 1 นาทีแล้วลองใหม่' : `ไม่พบข้อมูลของ ${s}`);
+  const rows = j.values.map(v => [String(v.datetime).slice(0, 10), +v.open, +v.high, +v.low, +v.close, Math.round((+v.volume || 0) / 1000)]).filter(x => x.slice(1, 5).every(y => y > 0));
+  if (rows.length < 60) throw Error(`${s} มีข้อมูลน้อยเกินไป`);
+  const x = { name: s, etf: j.meta?.type === 'ETF', rows }; extra[s] = x; merge(s, x);
+  for (const q in cache) delete cache[q]; asof(); return store('stocklab.extra', extra);
+}
+let busy = false;
+async function run(list) { if (busy) return; busy = true; let done = 0, full = false;
+  try { for (const s of list) { say(`กำลังดึง ${s} (${done + 1}/${list.length})`); if (!await fetchSym(s)) full = true; done++; if (done < list.length) await new Promise(r => setTimeout(r, 8000)); }
+    say(`อัปเดตแล้ว ${done} ตัว` + (full ? ' แต่ที่เก็บของเบราว์เซอร์เต็ม บางตัวจะหายเมื่อปิดหน้า' : '')); }
+  catch (e) { say(`${e instanceof TypeError ? 'ต่ออินเทอร์เน็ตไม่ได้' : e.message}${done ? ` อัปเดตไปแล้ว ${done} ตัว` : ''}`); } busy = false; }
+$('getOne').onclick = () => { const s = $('newSym').value.trim().toUpperCase(); if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(s)) run([s]); else say('ใส่ชื่อย่อหุ้น เช่น DIS'); };
+$('getAll').onclick = () => run(Object.keys(D));
+
+$('pcBox').hidden = !!window.WEB;
+asof(); addEventListener('hashchange', show);
+if (Object.keys(D).length) show(); else { location.hash = 'data'; say('ยังไม่มีข้อมูลราคา เปิด update.cmd ก่อน'); }
+}
