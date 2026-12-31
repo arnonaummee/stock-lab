@@ -50,8 +50,8 @@ footer{padding-block:20px 48px;color:var(--mut);font-size:14px}#msg{min-height:1
 .big{display:block;font-size:40px;line-height:1.2;font-weight:600}.big small{font-size:17px;font-weight:400;opacity:.75}.hd{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}.hd h2{margin:0;font-size:20px}
 #hCard{background:var(--panel);border-radius:22px 22px 0 0;padding:20px 20px 40px}.hv>span{display:block}#hSvg{cursor:ew-resize;margin:12px 0}#hCard .seg+p{margin:10px 0 0}#hCard.fold .hx{display:none}
 #hFold{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;margin:-24px auto;position:relative;z-index:1;background:var(--ink);color:var(--bg);border:0}#hCard.fold+#hFold svg{transform:rotate(180deg)}
-#dca{background:var(--acc);color:#2a1500;border-radius:0 0 22px 22px;padding:40px 20px 20px;-webkit-mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000);mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000)}
-#dca button{border-color:#2a150066;color:inherit}#dca p{margin:0 0 14px}#dca :focus-visible{outline-color:#2a1500}
+#hDca{background:var(--acc);color:#2a1500;border-radius:0 0 22px 22px;padding:40px 20px 20px;-webkit-mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000);mask:radial-gradient(circle 32px at 50% 0,#0000 97%,#000)}
+#hDca button,#hDca .btn{border-color:#2a150066;color:inherit}#hDca p{margin:0 0 14px}#hDca :focus-visible{outline-color:#2a1500}
 .bar{height:22px;border-radius:11px;margin:10px 0 8px;overflow:hidden;background:repeating-linear-gradient(115deg,#2a150026 0 5px,#2a15000d 5px 10px)}.bar i{display:block;height:100%;border-radius:11px;background:#2a1500;transition:width .4s}.bar.d{background:repeating-linear-gradient(115deg,var(--line) 0 5px,#2d1f36 5px 10px);height:14px}.bar.d i{background:var(--acc)}
 #dList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#dList button{display:grid;padding:8px 12px;text-align:left;line-height:1.35}#dList span{font-size:14px;font-weight:400}#dList .ok{background:#2a1500;color:#ffd9a6}
 .gauge{position:relative;max-width:360px;margin:0 auto 12px}.gauge path{cursor:pointer;transition:stroke-width .2s,opacity .2s}.gauge div{position:absolute;inset:auto 0 0;text-align:center;pointer-events:none}.gauge b{display:block;font-size:25px;line-height:1.2}.gauge span{font-size:14px;color:var(--mut)}
@@ -64,12 +64,17 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 @media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){nav{position:fixed;inset:auto 0 0;border:0;border-top:1px solid var(--line);margin:0;padding-bottom:env(safe-area-inset-bottom);z-index:9}nav div{padding:0;overflow:visible}nav a{flex:1;padding:8px 0 6px;font-size:13px;line-height:1.3;text-align:center;border-bottom:0;border-top:3px solid transparent}nav a svg{display:block;width:22px;height:22px;margin:0 auto 2px}nav a u{display:none}nav a[href="#data"]{display:none}nav a[aria-current]{color:var(--acc)}footer{padding-bottom:110px}#toast{bottom:84px}section{padding-block:16px 24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.fs{display:grid;gap:12px}.q{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.q span{display:block;font-size:14px;color:var(--mut)}.q b{font-size:18px}.q strong{font-size:20px;white-space:nowrap}#mNote{margin:12px 0}
+.tg{grid-template-columns:72px 1fr 110px;align-items:center;margin-bottom:8px}.tg b{color:var(--ink);font-size:16px}
+.hb{display:grid;grid-template-columns:72px 1fr;gap:12px;margin-bottom:14px}.hb span{font-size:14px;color:var(--mut)}.tr{height:14px;border-radius:4px;background:var(--line);margin:5px 0 4px}.tr i{display:block;height:100%;border-radius:4px;background:var(--s2)}
+.al{padding:12px 0;border-bottom:1px solid var(--line)}.al:last-child{border:0;padding-bottom:0}.al p{margin:0}.al p+p{font-size:14px;color:var(--mut)}
+.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}.more a{background:var(--panel);border-radius:14px;padding:18px;color:var(--ink);text-decoration:none}.more span{display:block;font-size:14px;color:var(--mut)}
 </style>
 </head>
 <body>
 <header><h1>ห้องทดลองหุ้น</h1><div class="m s" id="asof"></div></header>
 <nav aria-label="เมนู"><div>
-<a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>ภาพรวม</a><a href="#port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9h9M12 3a9 9 0 1 0 9 9"/></svg>พอร์ต<u style="text-decoration:none">และ DCA</u></a><a href="#scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5"/></svg>สแกน<u style="text-decoration:none">หุ้น</u></a><a href="#stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/></svg><u style="text-decoration:none">ดู</u>รายตัว</a><a href="#test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 10h14l-5-10V3"/></svg>ทดสอบ<u style="text-decoration:none">กลยุทธ์</u></a><a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 14h6"/></svg>วางแผน<u style="text-decoration:none">และจดไม้</u></a><a href="#data">ข้อมูลราคา</a>
+<a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>ภาพรวม</a><a href="#dca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>แผนเดือนนี้</a><a href="#hold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 3"/></svg>ระยะถือ</a><a href="#gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h8l2 6H6zM4 13h7l2 6H2zM13 13h7l2 6h-9"/></svg>ทอง</a><a href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>อื่นๆ</a>
 </div></nav>
 <main>
 <section id="v-home">
@@ -80,17 +85,58 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
         <div class="hx"><svg id="hSvg" height="190" tabindex="0" role="slider" aria-label="ลากดูมูลค่าพอร์ตย้อนหลัง" aria-valuemin="0"></svg>
         <div class="seg" id="hRange"></div><p class="m s">ลากบนกราฟเพื่อดูแต่ละวัน คิดจากจำนวนหุ้นที่ถือวันนี้ ไม่ใช่กำไรจริงของคุณ</p></div></div>
       <button id="hFold"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div id="dca"><div class="hd"><h2 id="dTitle"></h2><button id="dEdit">แก้แผน</button></div><b class="big" id="dNum"></b><div class="bar"><i id="dBar"></i></div><p id="dMsg"></p><div id="dList"></div></div>
+      <div id="hDca"><div class="hd"><h2 id="dTitle"></h2><a class="btn" href="#dca">ดูแผน</a></div><b class="big" id="dNum"></b><div class="bar"><i id="dBar"></i></div><p id="dMsg"></p><div id="dList"></div></div>
       <details><summary id="bSum"></summary><div class="scroll"><table id="bT"></table></div></details>
     </div>
     <div class="col">
+      <div class="panel"><h2 style="font-size:20px" id="aTitle"></h2><div id="aList"></div></div>
       <div class="panel"><div class="hd"><h2>เงินกระจายอย่างไร</h2><div class="seg" id="gMode"></div></div>
         <div class="gauge"><svg id="gSvg" viewBox="0 0 300 150" role="img" aria-label="สัดส่วนพอร์ต ตัวเลขอยู่ในปุ่มด้านล่าง"></svg><div><b id="gNum"></b><span id="gLab"></span></div></div><div id="gChips"></div></div>
       <div class="panel"><div class="hd"><h2>เป้าหมาย</h2><button id="gAdd">เพิ่มเป้า</button></div><ul id="goals"></ul></div>
-      <div class="panel"><div class="hd"><h2>งบเล่นสั้น</h2><a class="btn" href="#plan">วางแผนไม้</a></div><b class="big" id="sNum"></b><div class="bar d"><i id="sBar"></i></div><p class="m s" id="sMsg" style="margin:0"></p></div>
     </div>
   </div>
 </section>
+
+<section id="v-dca" hidden>
+  <h2 id="mTitle"></h2><p class="m">ร่างจากเป้าและกติกาที่คุณตั้งเอง ตรวจแล้วกดใช้ได้เลย หรือแก้ก่อนก็ได้</p>
+  <div class="grid"><div>
+    <div class="panel"><div id="mList"></div><p class="m s" id="mNote"></p><div class="row" style="margin:0"><button class="p" id="mUse"></button><button id="mUndo" hidden>ร่างใหม่จากกติกา</button></div></div>
+    <div class="gap"><h2>เป้าสัดส่วนของคุณ</h2><p class="m" id="tgNote"></p><div id="tgRows"></div><p id="tgSum" role="status"></p><div class="row"><button id="tgNow">ใช้สัดส่วนปัจจุบัน</button><button id="tgEq">เท่ากันทุกตัว</button></div></div></div>
+  <div class="panel"><h3>กติกาของคุณ</h3>
+    <div class="fs"><label>เงินต่อเดือน (บาท)<input id="rAmt" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>วิธีแบ่งเงิน<select id="rMode"><option value="fill">เติมตัวที่ต่ำกว่าเป้าก่อน</option><option value="prop">แบ่งตามเป้าทุกตัว</option></select></label>
+    <label>ขั้นต่ำต่อตัว (บาท)<input id="rMin" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>เตือนเมื่อลงจากจุดสูงสุด 1 ปีเกิน (%)<input id="rDip" type="number" min="1" max="95" step="any" inputmode="decimal"></label>
+    <label>ตัวที่ลงถึงเกณฑ์ ให้น้ำหนักเพิ่มเป็น (เท่า)<input id="rBoost" type="number" min="1" max="5" step="0.1" inputmode="decimal"></label>
+    <label>หยุดเติมตัวที่เกิน (% ของพอร์ต, 0 = ไม่ใช้)<input id="rCap" type="number" min="0" max="100" step="any" inputmode="decimal"></label></div>
+    <p class="m s">น้ำหนัก 1 เท่าคือแค่เตือน ไม่เติมเงินเพิ่ม ก่อนเปลี่ยน ลองดูประวัติหลังลงแรงของตัวนั้นในหน้า "ระยะถือ"</p></div></div>
+</section>
+
+<section id="v-hold" hidden>
+  <div class="row"><label class="w">เลือกสินทรัพย์<select id="kSym"></select></label></div>
+  <h2 id="kTitle"></h2><p class="m" id="kSub"></p>
+  <div class="grid"><div><div class="panel"><h3>ถ้าซื้อแล้วถือ มีโอกาสขาดทุนแค่ไหน</h3><div id="kBars"></div><p class="m s" id="kNote"></p></div>
+    <div class="panel" style="margin-top:16px"><h3 id="kDipT"></h3><p id="kDip" style="margin:0"></p></div></div>
+  <div class="panel"><h3 id="kRuleT"></h3><p class="m s">กรอกแล้วเครื่องมือจะเตือนในหน้าภาพรวมเมื่อถึงเงื่อนไข ไม่ได้ขายให้</p>
+    <div class="fs"><label>ตั้งใจถือแบบไหน<select id="kKind"><option value="">ยังไม่กำหนด</option><option value="long">ถือยาว</option><option value="cycle">รอบ 2–3 ปี</option></select></label>
+    <label>ต้นทุนต่อหน่วย (USD)<input id="kCost" type="number" min="0" step="any" inputmode="decimal" placeholder="ดูในแอป Dime"></label>
+    <label>เตือนเมื่อกำไรถึง (%)<input id="kTp" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>เตือนเมื่อขาดทุนเกิน (%)<input id="kSl" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
+    <label>เดือนที่จะทบทวน<input id="kRev" type="month"></label></div><p id="kState" role="status"></p></div></div>
+  <div class="gap"><h2>เทียบทุกตัว</h2><p class="m">ใช้ช่วยคิดว่าจะเพิ่มตัวไหน เรียงตามที่คุณให้ความสำคัญ ตัวเลขทั้งหมดมาจากอดีต</p><div class="scroll"><table id="cT"></table></div>
+  <p class="m s" style="margin-top:12px">"ไปทางเดียวกับพอร์ต" ใกล้ 1 คือขึ้นลงพร้อมของที่มีอยู่ ใกล้ 0 คือช่วยกระจายความเสี่ยง หุ้นในรายชื่อเป็นตัวใหญ่ที่รอดมาถึงวันนี้ อดีตจึงดูดีกว่าความจริง</p></div>
+</section>
+
+<section id="v-gold" hidden>
+  <div id="goldNo" class="panel"><h2>ยังไม่มีทองในพอร์ต</h2><p class="m">เพิ่ม "ทอง" ในหน้าพอร์ต ใส่จำนวนเป็นออนซ์ตามแอป Dime</p><a class="btn" href="#port">ไปหน้าพอร์ต</a></div>
+  <div id="goldYes"><h2 id="auTitle"></h2><div class="figs" id="auFigs"></div>
+  <div class="grid"><div class="panel"><h3>ขายเมื่อไรจึงไม่ขาดทุน</h3><div class="fs"><label>ต้นทุนต่อออนซ์ (USD)<input id="auCost" type="number" min="0" step="any" inputmode="decimal"></label><label>ส่วนต่างราคาซื้อขายและค่าธรรมเนียม (%)<input id="auSpr" type="number" min="0" max="20" step="any" inputmode="decimal"></label></div><p id="auEven" style="margin-top:12px"></p>
+    <p class="m s">คิดเป็น USD ยังไม่รวมค่าเงินบาท ราคาใช้ฟิวเจอร์ส COMEX จึงต่างจากราคาใน Dime ได้ราว 1% ก่อนขายให้ยึดราคาในแอป</p></div>
+  <div class="panel"><h3>ออมทองเดือนละเท่าไร</h3><div class="fs"><label>ออมเดือนละ (บาท)<input id="auAmt" type="number" min="0" step="any" inputmode="decimal"></label><label>ออมนาน<select id="auYr"><option value="1">1 ปี</option><option value="3">3 ปี</option><option value="5">5 ปี</option><option value="10">10 ปี</option></select></label></div><div id="auSave"></div></div></div>
+  <div class="gap"><a class="btn" id="auHold" href="#hold">ดูว่าทองควรถือนานแค่ไหน</a></div></div>
+</section>
+
+<section id="v-more" hidden><h2>เครื่องมืออื่น</h2><div class="more"><a href="#port"><b>พอร์ตและผล DCA ย้อนหลัง</b><span>แก้จำนวนที่ถือ ย้ายข้อมูลไปอีกเครื่อง</span></a><a href="#plan"><b>วางแผนไม้และสมุดจำลอง</b><span>จำกัดเงินที่เสียได้ต่อไม้</span></a><a href="#test"><b>ทดสอบกลยุทธ์เล่นสั้น</b><span>เทียบกับการซื้อแล้วถือ</span></a><a href="#scan"><b>สแกนหุ้น</b><span>สภาพราคาของทุกตัว</span></a><a href="#stock"><b>กราฟรายตัว</b><span>เส้นค่าเฉลี่ยและ RSI</span></a><a href="#data"><b>ข้อมูลราคา</b><span>เพิ่มหุ้นและอัปเดต</span></a></div></section>
 
 <section id="v-port" hidden>
   <h2 id="portTitle"></h2>
@@ -99,7 +145,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <div class="panel"><h3>เงินอยู่ที่ไหน ความเสี่ยงอยู่ที่ไหน</h3>
       <div class="key"><span><i class="b" style="background:var(--s1)"></i>สัดส่วนเงิน</span><span><i class="b" style="background:var(--s2)"></i>สัดส่วนความผันผวน</span></div>
       <div id="riskBars"></div><p class="m s">คำนวณจากราคารายวัน 1 ปีล่าสุด ถ้าแท่งส้มยาวกว่าแท่งฟ้า แปลว่าตัวนั้นทำให้พอร์ตแกว่งมากกว่าสัดส่วนเงินที่ใส่ไว้</p></div>
-    <div class="panel"><h3>แก้จำนวนหุ้นที่ถือ</h3><div id="hold"></div>
+    <div class="panel"><h3>แก้จำนวนที่ถือ (ทองใส่เป็นออนซ์)</h3><div id="holdT"></div>
       <div class="row" style="margin-top:12px"><label>เพิ่มหุ้น<select id="addSym"></select></label><button id="addBtn">เพิ่ม</button></div>
       <h3>ย้ายพอร์ตไปอีกเครื่อง</h3><p class="m s">บันทึกเป็นไฟล์จากเครื่องหนึ่ง ส่งให้ตัวเอง แล้วเปิดในอีกเครื่อง ข้อมูลไม่ถูกส่งขึ้นเว็บ</p><div class="row" style="margin:0"><button id="pExp">บันทึกเป็นไฟล์</button><button id="pImp">เปิดจากไฟล์</button></div><p class="s" id="pMsg" role="status" style="margin:8px 0 0"></p></div>
   </div>
@@ -169,7 +215,6 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 </main>
 <footer>ใช้เพื่อศึกษาและทดลอง ไม่ใช่คำแนะนำการลงทุน ผลในอดีตไม่ได้รับประกันอนาคต ราคาเป็นราคาปิดรายวัน ไม่ใช่เรียลไทม์</footer>
 <dialog id="buyDlg" aria-labelledby="bH"><form method="dialog" id="buyForm"><h2 id="bH">จดการซื้อ DCA</h2><label>หุ้น<select id="bSym"></select></label><label>จำนวนเงิน (บาท)<input id="bAmt" type="number" step="any" min="0" inputmode="decimal"></label><label>ราคาที่ซื้อได้ (USD)<input id="bPx" type="number" step="any" min="0" inputmode="decimal"></label><p id="bOut" role="status"></p><p class="m s">เป็นการจดเท่านั้น ไม่ได้ส่งคำสั่งซื้อ</p><div class="row"><button class="p" id="bSave">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
-<dialog id="planDlg" aria-labelledby="pH"><form method="dialog" id="planForm"><h2 id="pH">แผน DCA ต่อเดือน</h2><p class="m s">ใส่จำนวนบาทของแต่ละตัว เว้นว่างถ้าไม่ซื้อ</p><div id="planRows"></div><p id="planSum" role="status"></p><div class="row"><button class="p">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
 <dialog id="goalDlg" aria-labelledby="gH"><form method="dialog" id="goalForm"><h2 id="gH">เพิ่มเป้าหมาย</h2><label>ชื่อเป้า<input id="goName" maxlength="40" placeholder="เช่น เงินสำรองระยะยาว"></label><label>จำนวนเงิน (บาท)<input id="goAmt" type="number" step="any" min="1" required inputmode="decimal"></label><label>นับจาก<select id="goOf"></select></label><div class="row"><button class="p">บันทึก</button><button type="button" data-close>ยกเลิก</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="toastB">เลิกทำ</button></div>
 <div id="tip" hidden></div>

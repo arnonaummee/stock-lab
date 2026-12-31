@@ -98,5 +98,32 @@
     const gain = target > entry ? q * (target - entry - fee * (entry + target)) : null, loss = q * per;
     return { q, cost: q * entry * (1 + fee), loss, gain, rr: gain && gain / loss, need: gain > 0 ? loss / (loss + gain) : null, capped: byCash < byRisk, even: entry * (1 + fee) / (1 - fee) };
   };
-  g.E = { sma, rsi, atr, stats, risk, STRATS, backtest, dca, size, maxDD, aligned };
+  // ---------- วางแผน DCA ----------
+  const med = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : null; };
+  const sum = a => a.length ? { n: a.length, loss: a.filter(x => x < 0).length / a.length, med: med(a), worst: Math.min(...a), best: Math.max(...a) } : null;
+  // lt = [[เดือน, ราคารวมปันผล]] ลองซื้อทุกเดือนในอดีตแล้วถือครบตามปี
+  const holdStats = (lt, years) => { const v = lt.map(x => x[1]), k = years * 12; return sum(v.slice(0, Math.max(0, v.length - k)).map((p, i) => v[i + k] / p - 1)); };
+  // เดือนที่ราคาต่ำกว่าจุดสูงสุด 12 เดือนอย่างน้อย level แล้วอีก 1 ปีถัดมาเป็นอย่างไร
+  const dipStats = (lt, level) => { const v = lt.map(x => x[1]), a = []; for (let i = 12; i + 12 < v.length; i++) if (v[i] / Math.max(...v.slice(i - 12, i + 1)) - 1 <= -level) a.push(v[i + 12] / v[i] - 1); return sum(a); };
+  // ออมเท่ากันทุกเดือนครบตามปี: กำไรเทียบเงินที่ใส่
+  const saveStats = (lt, years) => { const v = lt.map(x => x[1]), k = years * 12, a = []; for (let i = 0; i + k < v.length; i++) { let q = 0; for (let j = 0; j < k; j++) q += 1 / v[i + j]; a.push(q * v[i + k] / k - 1); } return sum(a); };
+  // แบ่งเงินเดือนนี้ A = [{s, v มูลค่า, t เป้า, dip เข้าเงื่อนไขย่อ}] ตามกติกาที่ผู้ใช้ตั้ง
+  const allocate = (A, B, { mode = 'fill', boost = 1, cap = 0, min = 0 } = {}) => {
+    const V = A.reduce((s, a) => s + a.v, 0);
+    let L = A.filter(a => a.t > 0 && !(cap > 0 && V > 0 && a.v / V >= cap)).map(a => ({ s: a.s, v: a.v, u: a.t * (a.dip ? boost : 1) }));
+    if (!(B > 0) || !L.length) return [];
+    const T = A.reduce((s, a) => s + (a.t > 0 ? a.t * (a.dip ? boost : 1) : 0), 0);
+    for (;;) {
+      const U = L.reduce((s, a) => s + a.u, 0);
+      L.forEach(a => a.x = mode === 'fill' ? Math.max(0, a.u / T * (V + B) - a.v) : a.u / U);
+      let X = L.reduce((s, a) => s + a.x, 0); if (!X) { L.forEach(a => a.x = a.u); X = U; }
+      L.forEach(a => a.b = B * a.x / X); L = L.filter(a => a.b > 0).sort((p, q) => q.b - p.b);
+      if (L.length > 1 && L.at(-1).b < min) L.pop(); else break;
+    }
+    L.forEach(a => a.b = Math.floor(a.b)); L[0].b += Math.round(B - L.reduce((s, a) => s + a.b, 0));
+    return L.map(a => ({ s: a.s, b: a.b }));
+  };
+  // ความเคลื่อนไหวไปทางเดียวกับพอร์ตแค่ไหน (1 = เหมือนกัน)
+  const corr = (D, s, H) => { const o = H.filter(h => h[0] !== s); if (!o.length) return null; const X = aligned(D, [s, ...o.map(h => h[0])]), w = o.map(([k, q]) => q * D[k].rows.at(-1)[4]), T = w.reduce((a, b) => a + b, 0), P = X[0].map((_, i) => w.reduce((a, x, j) => a + x / T * X[j + 1][i], 0)); return cov(X[0], P) / Math.sqrt(cov(P, P) * cov(X[0], X[0])); };
+  g.E = { holdStats, dipStats, saveStats, allocate, corr, sma, rsi, atr, stats, risk, STRATS, backtest, dca, size, maxDD, aligned };
 })(globalThis);
