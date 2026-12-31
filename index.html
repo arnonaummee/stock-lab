@@ -69,6 +69,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 .hb{display:grid;grid-template-columns:72px 1fr;gap:12px;margin-bottom:14px}.hb span{font-size:14px;color:var(--mut)}.tr{height:14px;border-radius:4px;background:var(--line);margin:5px 0 4px}.tr i{display:block;height:100%;border-radius:4px;background:var(--s2)}
 .al{padding:12px 0;border-bottom:1px solid var(--line)}.al:last-child{border:0;padding-bottom:0}.al p{margin:0}.al p+p{font-size:14px;color:var(--mut)}
 .more{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}.more a{background:var(--panel);border-radius:14px;padding:18px;color:var(--ink);text-decoration:none}.more span{display:block;font-size:14px;color:var(--mut)}
+#oT th,#oT td,#nT th,#nT td{padding-left:4px;padding-right:4px}#holdT .row{gap:8px}#holdT input{min-width:0;padding-left:8px;padding-right:8px}#holdT button{padding-left:4px;padding-right:4px}
 </style>
 </head>
 <body>
@@ -86,6 +87,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
         <div class="seg" id="hRange"></div><p class="m s">ลากบนกราฟเพื่อดูแต่ละวัน คิดจากจำนวนหุ้นที่ถือวันนี้ ไม่ใช่กำไรจริงของคุณ</p></div></div>
       <button id="hFold"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 13l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="hDca"><div class="hd"><h2 id="dTitle"></h2><a class="btn" href="#dca">ดูแผน</a></div><b class="big" id="dNum"></b><div class="bar"><i id="dBar"></i></div><p id="dMsg"></p><div id="dList"></div></div>
+      <div class="panel" style="margin-top:16px"><h2 style="font-size:20px" id="oTitle"></h2><p class="m s" id="oSub"></p><div class="scroll"><table id="oT"></table></div><p class="m s" id="oMix" style="margin:12px 0"></p><a class="btn" href="#port">ใส่ต้นทุนหรือแก้จำนวน</a></div>
       <details><summary id="bSum"></summary><div class="scroll"><table id="bT"></table></div></details>
     </div>
     <div class="col">
@@ -110,6 +112,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <label>ตัวที่ลงถึงเกณฑ์ ให้น้ำหนักเพิ่มเป็น (เท่า)<input id="rBoost" type="number" min="1" max="5" step="0.1" inputmode="decimal"></label>
     <label>หยุดเติมตัวที่เกิน (% ของพอร์ต, 0 = ไม่ใช้)<input id="rCap" type="number" min="0" max="100" step="any" inputmode="decimal"></label></div>
     <p class="m s">น้ำหนัก 1 เท่าคือแค่เตือน ไม่เติมเงินเพิ่ม ก่อนเปลี่ยน ลองดูประวัติหลังลงแรงของตัวนั้นในหน้า "ระยะถือ"</p></div></div>
+  <div class="gap"><h2 id="nTitle"></h2><p class="m">ยอดที่เหมาะขึ้นกับเป้าและเงินที่คุณไม่ต้องใช้ในช่วงนั้น ลองเปลี่ยนตัวเลขดูได้</p><div class="panel"><div class="row"><label>อยากมีเงิน (บาท)<input id="nAmt" type="number" min="1" step="any" inputmode="decimal"></label><label>ภายในกี่ปี<input id="nYr" type="number" min="1" max="50" step="1" inputmode="numeric"></label></div><div class="scroll"><table id="nT"></table></div><p class="m s" style="margin:12px 0 0">นับเงินในพอร์ตตอนนี้เป็นก้อนเริ่มต้น อัตราเติบโตเป็นข้อสมมติ ไม่ใช่การคาดการณ์ ยังไม่หักค่าธรรมเนียม ภาษี เงินเฟ้อ และค่าเงิน</p></div></div>
 </section>
 
 <section id="v-hold" hidden>
@@ -145,7 +148,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <div class="panel"><h3>เงินอยู่ที่ไหน ความเสี่ยงอยู่ที่ไหน</h3>
       <div class="key"><span><i class="b" style="background:var(--s1)"></i>สัดส่วนเงิน</span><span><i class="b" style="background:var(--s2)"></i>สัดส่วนความผันผวน</span></div>
       <div id="riskBars"></div><p class="m s">คำนวณจากราคารายวัน 1 ปีล่าสุด ถ้าแท่งส้มยาวกว่าแท่งฟ้า แปลว่าตัวนั้นทำให้พอร์ตแกว่งมากกว่าสัดส่วนเงินที่ใส่ไว้</p></div>
-    <div class="panel"><h3>แก้จำนวนที่ถือ (ทองใส่เป็นออนซ์)</h3><div id="holdT"></div>
+    <div class="panel"><h3>แก้จำนวนที่ถือและต้นทุน</h3><p class="m s">ทองใส่เป็นออนซ์ ต้นทุนต่อหน่วยเป็น USD ดูได้จากหน้ารายละเอียดหุ้นในแอป Dime</p><div id="holdT"></div>
       <div class="row" style="margin-top:12px"><label>เพิ่มหุ้น<select id="addSym"></select></label><button id="addBtn">เพิ่ม</button></div>
       <h3>ย้ายพอร์ตไปอีกเครื่อง</h3><p class="m s">บันทึกเป็นไฟล์จากเครื่องหนึ่ง ส่งให้ตัวเอง แล้วเปิดในอีกเครื่อง ข้อมูลไม่ถูกส่งขึ้นเว็บ</p><div class="row" style="margin:0"><button id="pExp">บันทึกเป็นไฟล์</button><button id="pImp">เปิดจากไฟล์</button></div><p class="s" id="pMsg" role="status" style="margin:8px 0 0"></p></div>
   </div>

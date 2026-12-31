@@ -125,5 +125,9 @@
   };
   // ความเคลื่อนไหวไปทางเดียวกับพอร์ตแค่ไหน (1 = เหมือนกัน)
   const corr = (D, s, H) => { const o = H.filter(h => h[0] !== s); if (!o.length) return null; const X = aligned(D, [s, ...o.map(h => h[0])]), w = o.map(([k, q]) => q * D[k].rows.at(-1)[4]), T = w.reduce((a, b) => a + b, 0), P = X[0].map((_, i) => w.reduce((a, x, j) => a + x / T * X[j + 1][i], 0)); return cov(X[0], P) / Math.sqrt(cov(P, P) * cov(X[0], X[0])); };
-  g.E = { holdStats, dipStats, saveStats, allocate, corr, sma, rsi, atr, stats, risk, STRATS, backtest, dca, size, maxDD, aligned };
+  // เงินที่จะมีเมื่อโตปีละ r: ก้อนเดิม + ใส่ทุกสิ้นเดือน และเงินต่อเดือนที่ต้องใส่ให้ถึงเป้า
+  const grow = (r, y) => { const i = (1 + r) ** (1 / 12) - 1, k = y * 12; return [(1 + i) ** k, i ? ((1 + i) ** k - 1) / i : k]; };
+  const future = (now, pm, r, y) => { const [a, b] = grow(r, y); return now * a + pm * b; };
+  const needPM = (goal, now, r, y) => { const [a, b] = grow(r, y); return Math.max(0, (goal - now * a) / b); };
+  g.E = { future, needPM, holdStats, dipStats, saveStats, allocate, corr, sma, rsi, atr, stats, risk, STRATS, backtest, dca, size, maxDD, aligned };
 })(globalThis);

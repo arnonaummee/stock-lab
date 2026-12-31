@@ -7,9 +7,9 @@ const D = window.DATA || {};
 const extra = load('stocklab.extra', {});
 const merge = (s, x) => { const o = D[s]; if (!o || x.rows.at(-1)[0] > o.rows.at(-1)[0]) D[s] = { name: o?.name || x.name, etf: o?.etf ?? x.etf, rows: x.rows, div: o?.div || [], lt: o?.lt }; };
 for (const s in extra) merge(s, extra[s]);
-const S = Object.assign({ hold: window.PORTFOLIO || [], fx: 33.99, fee: 0.15, dcaAmt: 1000, dcaYr: 3, sym: 'NVDA', range: 252, strat: 'trend', yr: 3, stop: 0, cash: 5000, risk: 100, filter: 'all', sort: 'm3', dir: -1, journal: [], buys: [], plan: null, goals: [{ name: 'เป้าตัวอย่าง', amt: 50000, of: 'all' }], hr: 63, gauge: 'w', fold: false, tgt: null, planMon: '', mode: 'fill', min: 50, dip: 20, boost: 1, cap: 0, rules: {}, spr: 0, auAmt: 100, auYr: 3, cs: 'l3', cd: 1, pv: 0, fxDate: '' }, load('stocklab', {}));
+const S = Object.assign({ hold: window.PORTFOLIO || [], fx: 33.99, fee: 0.15, dcaAmt: 1000, dcaYr: 3, sym: 'NVDA', range: 252, strat: 'trend', yr: 3, stop: 0, cash: 5000, risk: 100, filter: 'all', sort: 'm3', dir: -1, journal: [], buys: [], plan: null, goals: [{ name: 'เป้าตัวอย่าง', amt: 50000, of: 'all' }], hr: 63, gauge: 'w', fold: false, tgt: null, planMon: '', mode: 'fill', min: 50, dip: 20, boost: 1, cap: 0, rules: {}, spr: 0, auAmt: 100, auYr: 3, cs: 'l3', cd: 1, pv: 0, fxDate: '', base: null, nAmt: 100000, nYr: 5 }, load('stocklab', {}));
 // ภาพพอร์ตชุดใหม่: เพิ่มเฉพาะตัวที่ยังไม่มี ไม่ทับจำนวนที่ผู้ใช้แก้
-if (window.PORTFOLIO && S.pv < window.PORTFOLIO_VER) { for (const h of window.PORTFOLIO) if (!S.hold.some(x => x[0] === h[0])) S.hold = [...S.hold, h]; for (const s in window.COST || {}) S.rules = { [s]: { cost: window.COST[s] }, ...S.rules }; S.pv = window.PORTFOLIO_VER; }
+if (window.PORTFOLIO && S.pv < window.PORTFOLIO_VER) { for (const h of window.PORTFOLIO) if (!S.hold.some(x => x[0] === h[0])) S.hold = [...S.hold, h]; for (const s in window.COST || {}) S.rules = { [s]: { cost: window.COST[s] }, ...S.rules }; if (window.PORTFOLIO.every(h => h[0] === 'ทอง' || S.hold.some(x => x[0] === h[0] && Math.abs(x[1] - h[1]) < 1e-9)) && S.hold.length === window.PORTFOLIO.length) S.base = window.COST_STOCKS ?? null; S.pv = window.PORTFOLIO_VER; }
 if (window.FX && window.FX[0] > S.fxDate) { S.fx = window.FX[1]; S.fxDate = window.FX[0]; }
 if (!D[S.sym]) S.sym = Object.keys(D)[0];
 const save = () => store('stocklab', S);
@@ -65,6 +65,9 @@ const V = {
     $('mUse').textContent = M.locked ? 'ไปจดการซื้อ' : 'ใช้แผนนี้เดือนนี้'; $('mUse').disabled = !M.list.length; $('mUndo').hidden = !M.locked;
     $('tgNote').textContent = S.tgt ? 'ตัวเลขเล็กคือสัดส่วนตอนนี้' : 'คุณยังไม่ได้ตั้งเป้า ตอนนี้ใช้สัดส่วนปัจจุบันไปก่อน แผนจึงแค่เติมให้พอร์ตคงรูปเดิม';
     if (!$('tgRows').contains(document.activeElement)) $('tgRows').innerHTML = ctx.A.map(a => `<label class="tg"><b>${esc(a.s)}</b><span>ตอนนี้ ${n(a.w * 100, 1)}%</span><input type="number" min="0" max="100" step="any" inputmode="decimal" data-tg="${esc(a.s)}" aria-label="เป้า ${esc(a.s)} เปอร์เซ็นต์" value="${S.tgt ? +(S.tgt[a.s] || 0) : +(a.w * 100).toFixed(1)}"></label>`).join('');
+    const now = ctx.T, y = Math.max(1, Math.min(50, +S.nYr || 1)), pm = +S.dcaAmt || 0;
+    $('nTitle').textContent = `ถ้าอยากมี ${n(+S.nAmt, 0)} บาทใน ${n(y, 0)} ปี ต้องใส่เดือนละเท่าไร`;
+    $('nT').innerHTML = `<tr><th>ถ้าพอร์ต</th><th>ต้องใส่/เดือน</th><th>ใส่ ${n(pm, 0)} จะมี</th></tr>` + [[-.03, 'ลดลงปีละ 3%'], [0, 'ไม่โตเลย'], [.05, 'โตปีละ 5%'], [.08, 'โตปีละ 8%']].map(([r, t]) => { const q = E.needPM(+S.nAmt, now, r, y); return `<tr><td>${t}</td><td><b>${q ? n(Math.ceil(q), 0) : 'ไม่ต้องเพิ่ม'}</b></td><td>${n(E.future(now, pm, r, y), 0)}</td></tr>`; }).join('');
     const sm = S.tgt ? ctx.A.reduce((x, a) => x + (+S.tgt[a.s] || 0), 0) : 100; $('tgSum').textContent = Math.abs(sm - 100) < .5 ? 'รวม 100%' : `รวม ${n(sm, 1)}% ระบบจะเทียบสัดส่วนให้เป็น 100% เอง`;
   },
   hold() {
@@ -109,6 +112,14 @@ const V = {
     // ตัวในรายชื่อที่ยังไม่ได้ถือ แต่ลงถึงเกณฑ์
     const W = Object.keys(D).filter(s => !S.hold.some(h => h[0] === s && h[1] > 0) && isDip(s)).map(s => [s, st(s).p / st(s).hi - 1]).sort((x, y) => x[1] - y[1]);
     if (W.length) $('aList').innerHTML += `<div class="al"><p>ยังไม่ได้ถือ แต่ลงถึงเกณฑ์ ${+S.dip}%</p><div class="row" style="margin:8px 0">${W.map(([s, v]) => `<button data-ks="${esc(s)}">${esc(s)} ลง ${n(-v * 100, 0)}%</button>`).join('')}</div><p>กดเพื่อดูว่าอดีตหลังลงแรงเป็นอย่างไร การลงแรงอย่างเดียวไม่ได้แปลว่าน่าซื้อ</p></div>`;
+    // ของที่ถือและผลตอบแทน
+    { const O = H.map(([s, q]) => { const p = px(s), c = S.rules[s]?.cost > 0 ? S.rules[s].cost : null, R = D[s].lt || []; return { s, v: q * p, k: c && q * c, g: c && p / c - 1, y: R.length > 12 ? R.at(-1)[1] / R.at(-13)[1] - 1 : null }; }).sort((a, b) => b.v - a.v), sm = (a, k) => a.reduce((x, o) => x + o[k], 0);
+      const V = sm(O, 'v'), stk = O.filter(o => o.s !== 'ทอง'), au = O.find(o => o.s === 'ทอง'), kS = stk.length ? stk.every(o => o.k) ? sm(stk, 'k') : S.base : 0, K = kS != null && (!au || au.k) ? kS + (au?.k || 0) : null, th = x => n(x * S.fx, 0);
+      $('oTitle').textContent = K ? `ถืออยู่ ${O.length} อย่าง ${V >= K ? 'กำไร' : 'ขาดทุน'}รวม ${n(Math.abs(V - K) * S.fx, 0)} บาท (${pc(V / K - 1)})` : `ถืออยู่ ${O.length} อย่าง`;
+      $('oSub').innerHTML = K ? `ใส่ไปแล้วราว ${th(K)} บาท${kS && stk.length ? ` · หุ้นและกองทุน ${col(sm(stk, 'v') / kS - 1)}` : ''}${au?.k ? ` · ทอง ${col(au.g)}` : ''} · คิดเป็น USD แล้วแปลงด้วยค่าเงินวันนี้ ยังไม่รวมปันผล` : 'ใส่ต้นทุนให้ครบทุกตัวเพื่อดูกำไรขาดทุนรวม';
+      $('oT').innerHTML = '<tr><th>ชื่อ</th><th>มูลค่า (บาท)</th><th>ของคุณ</th><th>1 ปี</th></tr>' + O.map(o => `<tr><td><button class="t sym" style="padding:0" data-ks="${esc(o.s)}">${esc(o.s)}</button> <small class="m">${n(o.v / V * 100, 0)}%</small></td><td>${th(o.v)}</td><td>${o.k ? col(o.g) : '<span class="m">–</span>'}</td><td>${col(o.y)}</td></tr>`).join('');
+      const one = stk.filter(o => !D[o.s].etf), etf = stk.filter(o => D[o.s].etf), big = etf.filter(o => ['VOO', 'QQQ', 'JEPQ'].includes(o.s)).map(o => o.s);
+      $('oMix').textContent = `"ของคุณ" คือกำไรเทียบต้นทุนที่ใส่ไว้ "1 ปี" คือผลของตัวนั้นใน 12 เดือน รวมปันผล ไม่ใช่กำไรของคุณ · หุ้นรายตัว ${n(sm(one, 'v') / V * 100, 0)}% กองทุน ${n(sm(etf, 'v') / V * 100, 0)}% ทอง ${n((au?.v || 0) / V * 100, 0)}%` + (big.length && one.length ? ` ข้างใน ${big.join(' และ ')} เน้นหุ้นใหญ่สหรัฐ จึงซ้ำกับหุ้นรายตัวที่คุณถือได้` : ''); }
     // DCA เดือนนี้
     const P = planOf(), tot = Object.values(P).reduce((a, b) => a + b, 0), mon = today().slice(0, 7), B = S.buys.filter(b => b.d.slice(0, 7) === mon), sum = B.reduce((a, b) => a + b.thb, 0);
     $('dTitle').textContent = `DCA เดือน${MONF[+mon.slice(5) - 1]}`;
@@ -136,7 +147,7 @@ const V = {
   },
   port() {
     const r = E.risk(D, S.hold), th = x => n(x * S.fx, 0) + ' บาท';
-    $('holdT').innerHTML = S.hold.map(([s, q], i) => `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap;align-items:center"><b style="width:64px">${esc(s)}</b><input aria-label="จำนวนหุ้น ${esc(s)}" data-h="${i}" type="number" step="any" min="0" inputmode="decimal" value="${+q.toFixed(5)}"><button class="t" data-x="${i}" aria-label="ลบ ${esc(s)}">ลบ</button></div>`).join('') || '<p class="m">ยังไม่มีหุ้น เลือกด้านล่างเพื่อเพิ่ม</p>';
+    $('holdT').innerHTML = S.hold.map(([s, q], i) => `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap;align-items:center"><b style="flex:0 0 52px">${esc(s)}</b><input aria-label="จำนวนหุ้น ${esc(s)}" data-h="${i}" type="number" step="any" min="0" inputmode="decimal" value="${+q.toFixed(5)}"><input aria-label="ต้นทุนต่อหน่วย ${esc(s)} USD" data-hc="${esc(s)}" type="number" step="any" min="0" inputmode="decimal" placeholder="ต้นทุน $" value="${S.rules[s]?.cost || ''}"><button class="t" data-x="${i}" aria-label="ลบ ${esc(s)}">ลบ</button></div>`).join('') || '<p class="m">ยังไม่มีหุ้น เลือกด้านล่างเพื่อเพิ่ม</p>';
     $('addSym').innerHTML = Object.keys(D).filter(s => !S.hold.some(h => h[0] === s)).map(s => `<option>${esc(s)}</option>`).join('');
     $('dcaBox').hidden = !r;
     if (!r) { $('portTitle').textContent = 'เริ่มจากใส่หุ้นที่คุณถือ'; ['portFigs', 'riskBars', 'dcaFigs', 'dcaKey', 'dcaNote', 'dcaSvg'].forEach(i => $(i).innerHTML = ''); delete charts.dcaSvg; return; }
@@ -274,10 +285,12 @@ function moveHome(i) {
   g.onpointerleave = e => { if (hc && e.pointerType === 'mouse') moveHome(hc.v.length - 1); };
   g.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && hc) { e.preventDefault(); moveHome(hc.i + d); } };
   const hro = new ResizeObserver(() => drawHome()); hro.observe(g); }
+// ต้นทุนเฉลี่ยขยับตามการจดซื้อ (q ติดลบเมื่อลบรายการ)
+const addCost = (s, q, p) => { const c = p * (1 + S.fee / 100), h = S.hold.find(x => x[0] === s)?.[1] || 0, k = S.rules[s]?.cost; if (s !== 'ทอง' && S.base != null) S.base = Math.max(0, S.base + q * c); if (k > 0 || !h) { const t = h + q, z = t > 1e-9 ? (h * (k || 0) + q * c) / t : 0; S.rules = { ...S.rules, [s]: { ...S.rules[s], cost: z > 0 ? +z.toFixed(4) : null } }; } };
 const calcBuy = () => { const s = $('bSym').value, a = parseFloat($('bAmt').value), p = parseFloat($('bPx').value); buyQ = a > 0 && p > 0 ? a / S.fx / (1 + S.fee / 100) / p : null; $('bOut').textContent = buyQ ? `ได้ราว ${n(buyQ, 5)} หุ้น จะบวกเข้าพอร์ตให้` : 'ใส่จำนวนเงินและราคา'; $('bSave').disabled = !buyQ; return { s, a, p }; };
 const openBuy = s => { pick('bSym', s); const got = S.buys.filter(b => b.s === s && b.d.slice(0, 7) === today().slice(0, 7)).reduce((a, b) => a + b.thb, 0), w = planOf()[s] || 100; $('bAmt').value = w > got ? w - got : w; $('bPx').value = px(s); calcBuy(); $('buyDlg').showModal(); };
 $('bSym').onchange = () => { $('bPx').value = px($('bSym').value); calcBuy(); }; $('bAmt').oninput = $('bPx').oninput = calcBuy;
-$('buyForm').onsubmit = () => { const { s, a, p } = calcBuy(); if (!buyQ) return; lock(); S.buys = [{ s, d: today(), thb: a, px: p, q: buyQ }, ...S.buys]; const h = S.hold.find(x => x[0] === s);
+$('buyForm').onsubmit = () => { const { s, a, p } = calcBuy(); if (!buyQ) return; lock(); addCost(s, buyQ, p); S.buys = [{ s, d: today(), thb: a, px: p, q: buyQ }, ...S.buys]; const h = S.hold.find(x => x[0] === s);
   S.hold = h ? S.hold.map(x => x === h ? [s, x[1] + buyQ] : x) : [...S.hold, [s, buyQ]]; upd(); };
 $('gAdd').onclick = () => { $('goOf').innerHTML = '<option value="all">ทั้งพอร์ต</option>' + S.hold.filter(h => D[h[0]]).map(h => `<option>${esc(h[0])}</option>`).join(''); $('goName').value = ''; $('goAmt').value = ''; $('goalDlg').showModal(); };
 $('goalForm').onsubmit = e => { const a = parseFloat($('goAmt').value); if (!(a > 0)) { e.preventDefault(); return; } const of = $('goOf').value; S.goals = [...S.goals, { name: $('goName').value.trim() || (of === 'all' ? 'พอร์ต' : of), amt: a, of }]; upd(); };
@@ -286,14 +299,14 @@ $('hFold').onclick = () => { S.fold = !S.fold; upd(); };
 $('v-home').addEventListener('click', e => { const b = e.target.closest('[data-buy],[data-g],[data-gm],[data-hr],[data-gd],[data-bd]'); if (!b) return; const d = b.dataset;
   if (d.buy) openBuy(d.buy); else if (d.g) { gsel = gsel === d.g ? null : d.g; V.home(); } else if (d.gm) { S.gauge = d.gm; upd(); } else if (d.hr) { S.hr = +d.hr; upd(); }
   else if (d.gd) { const o = S.goals; S.goals = o.filter((_, i) => i !== +d.gd); toast('ลบเป้าแล้ว', () => { S.goals = o; }); upd(); }
-  else if (d.bd) { const o = S.buys, h = S.hold, x = o[+d.bd]; S.buys = o.filter((_, i) => i !== +d.bd); S.hold = h.map(y => y[0] === x.s ? [y[0], Math.max(0, y[1] - x.q)] : y); toast('ลบรายการซื้อและหักหุ้นออกแล้ว', () => { S.buys = o; S.hold = h; }); upd(); } });
+  else if (d.bd) { const o = S.buys, h = S.hold, ru = S.rules, ba = S.base, x = o[+d.bd]; addCost(x.s, -x.q, x.px); S.buys = o.filter((_, i) => i !== +d.bd); S.hold = h.map(y => y[0] === x.s ? [y[0], Math.max(0, y[1] - x.q)] : y); toast('ลบรายการซื้อและหักหุ้นออกแล้ว', () => { S.buys = o; S.hold = h; S.rules = ru; S.base = ba; }); upd(); } });
 let tt; const toast = (t, back) => { $('toastT').textContent = t; $('toast').hidden = false; $('toastB').onclick = () => { back(); $('toast').hidden = true; upd(); }; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000); };
 
 // ---------- ช่องกรอก ----------
-const bind = { dcaAmt: 'dcaAmt', rAmt: 'dcaAmt', rMin: 'min', rDip: 'dip', rBoost: 'boost', rCap: 'cap', auSpr: 'spr', auAmt: 'auAmt', auYr: 'auYr', dcaYr: 'dcaYr', tYr: 'yr', tStop: 'stop', fee: 'fee', fx: 'fx', pCash: 'cash', pRisk: 'risk', pEntry: 'entry', pStop: 'pstop', pTarget: 'target' };
-for (const id in bind) { $(id).value = S[bind[id]] ?? ''; $(id).addEventListener('input', e => { const v = parseFloat(e.target.value); if (!(v >= 0)) { if (/^p/.test(id)) { S[bind[id]] = null; V.plan(); } return; } if (['fx', 'rDip'].includes(id) && !v || id === 'rBoost' && v < 1) return; S[bind[id]] = v; upd(); }); }
+const bind = { dcaAmt: 'dcaAmt', rAmt: 'dcaAmt', rMin: 'min', rDip: 'dip', rBoost: 'boost', rCap: 'cap', auSpr: 'spr', auAmt: 'auAmt', auYr: 'auYr', nAmt: 'nAmt', nYr: 'nYr', dcaYr: 'dcaYr', tYr: 'yr', tStop: 'stop', fee: 'fee', fx: 'fx', pCash: 'cash', pRisk: 'risk', pEntry: 'entry', pStop: 'pstop', pTarget: 'target' };
+for (const id in bind) { $(id).value = S[bind[id]] ?? ''; $(id).addEventListener('input', e => { const v = parseFloat(e.target.value); if (!(v >= 0)) { if (/^p/.test(id)) { S[bind[id]] = null; V.plan(); } return; } if (['fx', 'rDip', 'nAmt', 'nYr'].includes(id) && !v || id === 'rBoost' && v < 1) return; S[bind[id]] = v; upd(); }); }
 ['sSym', 'tSym', 'pSym'].forEach(i => $(i).addEventListener('change', e => { S.sym = e.target.value; upd(); }));
-$('holdT').addEventListener('change', e => { const i = e.target.dataset.h, v = parseFloat(e.target.value); if (i != null && v >= 0) { S.hold = S.hold.map((h, j) => j === +i ? [h[0], v] : h); upd(); } });
+$('holdT').addEventListener('change', e => { const c = e.target.dataset.hc; if (c) { const x = parseFloat(e.target.value); return rule(c, 'cost', x > 0 ? x : null); } const i = e.target.dataset.h, v = parseFloat(e.target.value); if (i != null && v >= 0) { if (S.hold[i][0] !== 'ทอง') S.base = null; S.hold = S.hold.map((h, j) => j === +i ? [h[0], v] : h); upd(); } });
 $('rMode').value = S.mode; $('rMode').onchange = e => { S.mode = e.target.value; upd(); };
 $('kSym').onchange = e => { S.sym = e.target.value; upd(); };
 const rule = (s, k, v) => { S.rules = { ...S.rules, [s]: { ...S.rules[s], [k]: v } }; upd(); };
@@ -305,14 +318,14 @@ const setT = f => { const A = planCtx().A; S.tgt = Object.fromEntries(A.map(a =>
 $('tgNow').onclick = () => setT(a => a.w * 100); $('tgEq').onclick = () => setT((a, A) => 100 / A.length);
 $('mUse').onclick = () => { if (monthPlan().locked) return go('home'); lock(); upd(); }; $('mUndo').onclick = () => { S.plan = null; upd(); };
 $('auHold').onclick = () => { S.sym = 'ทอง'; save(); };
-$('addBtn').onclick = () => { const s = $('addSym').value; if (s) { S.hold = [...S.hold, [s, 1]]; upd(); } };
+$('addBtn').onclick = () => { const s = $('addSym').value; if (s) { if (s !== 'ทอง') S.base = null; S.hold = [...S.hold, [s, 1]]; upd(); } };
 $('pReset').onclick = () => { fill(); upd(); };
 $('toPlan').onclick = () => go('plan'); $('toTest').onclick = () => go('test');
 $('pSave').onclick = () => { const z = plan(); if (!z) return; S.journal = [{ s: S.sym, d: D[S.sym].rows.at(-1)[0], q: z.q, entry: +S.entry, stop: +S.pstop, target: +S.target, voo: px('VOO') }, ...S.journal]; upd(); };
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.ks) { S.sym = d.ks; go('hold'); }
   else if (d.cs) { S.cd = S.cs === d.cs ? -S.cd : d.cs === 'dd' ? 1 : 1; S.cs = d.cs; upd(); }
-  else if (d.x) { S.hold = S.hold.filter((_, i) => i !== +d.x); upd(); }
+  else if (d.x) { if (S.hold[+d.x][0] !== 'ทอง') S.base = null; S.hold = S.hold.filter((_, i) => i !== +d.x); upd(); }
   else if (d.f) { S.filter = d.f; upd(); }
   else if (d.s) { S.dir = S.sort === d.s ? -S.dir : d.s === 's' ? 1 : -1; S.sort = d.s; upd(); }
   else if (d.go) { S.sym = d.go; go('stock'); }
@@ -322,7 +335,7 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
   else if (d.c) { const t = S.journal[+d.c]; t.exit = px(t.s); t.vooExit = px('VOO'); upd(); }
   else if (d.d) { undone = [+d.d, S.journal[+d.d]]; S.journal = S.journal.filter((_, i) => i !== +d.d); $('undo').hidden = false; upd(); } });
 $('undo').onclick = () => { if (undone) { S.journal.splice(undone[0], 0, undone[1]); undone = null; $('undo').hidden = true; upd(); } };
-$('jExp').onclick = $('pExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ hold: S.hold, journal: S.journal, buys: S.buys, plan: S.plan, goals: S.goals, my: { tgt: S.tgt, rules: S.rules, planMon: S.planMon, dcaAmt: S.dcaAmt, mode: S.mode, min: S.min, dip: S.dip, boost: S.boost, cap: S.cap, spr: S.spr, auAmt: S.auAmt } }, null, 1)], { type: 'application/json' })); a.download = 'stock-lab-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); };
+$('jExp').onclick = $('pExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ hold: S.hold, journal: S.journal, buys: S.buys, plan: S.plan, goals: S.goals, my: { tgt: S.tgt, rules: S.rules, planMon: S.planMon, dcaAmt: S.dcaAmt, mode: S.mode, min: S.min, dip: S.dip, boost: S.boost, cap: S.cap, spr: S.spr, auAmt: S.auAmt, base: S.base, nAmt: S.nAmt, nYr: S.nYr } }, null, 1)], { type: 'application/json' })); a.download = 'stock-lab-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); };
 $('jImp').onclick = $('pImp').onclick = () => $('jFile').click();
 $('jFile').onchange = async e => { try { const x = JSON.parse(await e.target.files[0].text()), num = v => typeof v === 'number' && isFinite(v);
   if (!Array.isArray(x.hold) || !Array.isArray(x.journal) || !x.hold.every(h => typeof h[0] === 'string' && num(h[1])) || !x.journal.every(t => typeof t.s === 'string' && /^\d{4}-\d\d-\d\d$/.test(t.d) && num(t.q) && num(t.entry) && num(t.stop))) throw 0;
@@ -330,8 +343,8 @@ $('jFile').onchange = async e => { try { const x = JSON.parse(await e.target.fil
   const okB = x.buys?.every?.(b => typeof b.s === 'string' && /^\d{4}-\d\d-\d\d$/.test(b.d) && num(b.thb) && num(b.px) && num(b.q)), okG = x.goals?.every?.(g => typeof g.name === 'string' && typeof g.of === 'string' && num(g.amt) && g.amt > 0), okP = x.plan && typeof x.plan === 'object' && Object.values(x.plan).every(v => num(v) && v > 0);
   if (x.buys && !okB || x.goals && !okG || x.plan && !okP) throw 0;
   if (x.my) { const m = x.my, nz = v => num(v) && v >= 0, dict = o => o && typeof o === 'object' && !Array.isArray(o);
-    if (!['dcaAmt', 'min', 'dip', 'boost', 'cap', 'spr', 'auAmt'].every(k => nz(m[k])) || !['fill', 'prop'].includes(m.mode) || typeof m.planMon !== 'string' || !(m.tgt === null || dict(m.tgt) && Object.values(m.tgt).every(nz)) || !dict(m.rules) || !Object.values(m.rules).every(r => dict(r) && ['cost', 'tp', 'sl'].every(k => r[k] == null || nz(r[k])) && ['rev', 'kind'].every(k => r[k] == null || typeof r[k] === 'string'))) throw 0;
-    for (const k of ['tgt', 'rules', 'planMon', 'dcaAmt', 'mode', 'min', 'dip', 'boost', 'cap', 'spr', 'auAmt']) S[k] = m[k];
+    if (!['dcaAmt', 'min', 'dip', 'boost', 'cap', 'spr', 'auAmt'].every(k => nz(m[k])) || !['base', 'nAmt', 'nYr'].every(k => m[k] == null || nz(m[k])) || !['fill', 'prop'].includes(m.mode) || typeof m.planMon !== 'string' || !(m.tgt === null || dict(m.tgt) && Object.values(m.tgt).every(nz)) || !dict(m.rules) || !Object.values(m.rules).every(r => dict(r) && ['cost', 'tp', 'sl'].every(k => r[k] == null || nz(r[k])) && ['rev', 'kind'].every(k => r[k] == null || typeof r[k] === 'string'))) throw 0;
+    for (const k of ['tgt', 'rules', 'planMon', 'dcaAmt', 'mode', 'min', 'dip', 'boost', 'cap', 'spr', 'auAmt']) S[k] = m[k]; S.base = m.base ?? null; if (m.nAmt) S.nAmt = m.nAmt; if (m.nYr) S.nYr = m.nYr;
     for (const id in bind) if ($(id).value !== undefined) $(id).value = S[bind[id]] ?? ''; $('rMode').value = S.mode; }
   if (x.buys) S.buys = x.buys; if (x.goals) S.goals = x.goals; if ('plan' in x) S.plan = x.plan;
   S.hold = x.hold; S.journal = x.journal; upd(); $('pMsg').textContent = `เปิดไฟล์แล้ว มีหุ้น ${S.hold.length} ตัว`; } catch { $('pMsg').textContent = $('jTitle').textContent = 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของเครื่องมือนี้'; } e.target.value = ''; };
